@@ -86,6 +86,7 @@ flowchart LR
 - **URL:** [https://hrp-demo.onrender.com](https://hrp-demo.onrender.com)
 - **Environment:** Hosted on Render web service backed by Neon PostgreSQL.
 - **Data Notice:** Contains **synthetic demonstration data only**. Do not enter real patient health information.
+- **Pilot API:** `https://hrp-pilot-api.onrender.com` (Render free tier; kept warm by `.github/workflows/keepalive.yml` pinging `/ready` in a ~5h45m loop). This demo URL is not kept warm.
 - **Demo Accounts:** Default password `password123` across all roles (see [Default Test Credentials](#default-test-credentials)).
 
 ---

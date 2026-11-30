@@ -15,7 +15,7 @@ Companion task list: [`tasks/offline-pilot-todo.md`](../../tasks/offline-pilot-t
 
 ### PWA (desktop / CHO)
 
-1. Open `https://hrp-demo.onrender.com` in a supported browser.
+1. Open `https://hrp-demo.onrender.com` in a supported browser (synthetic demo; not kept warm by the pilot keep-alive workflow).
 2. Use **Install** / **Add to Home Screen** when prompted.
 3. Sign in online with a seeded demo account before going offline.
 
@@ -85,6 +85,8 @@ until someone redeploys:
 
 Phones pick the new APK up through the in-app update banner, which reads the
 same endpoint, so redeploy the server **before** sharing a new APK.
+
+Keep-alive: the pilot API is kept warm by `.github/workflows/keepalive.yml`, which pings `https://hrp-pilot-api.onrender.com/ready` in a ~5h45m loop (69 pings, every 5 minutes) per run with concurrency group `keep-pilot-awake` (cancel-in-progress: false), because GitHub's `schedule` trigger is best-effort (~3-4 runs/day). Render's free tier sleeps after ~15 minutes of inactivity and `/ready` runs a database query, so the loop also keeps Neon warm; on 3 consecutive failures the job exits to release the slot. A supplemental local keep-alive (OpenCode, while open) pings `/ready` every 5 minutes plus a 90-minute dead-man switch. The demo (`https://hrp-demo.onrender.com`) is separate and is not kept warm.
 
 ### If the database console won't load
 

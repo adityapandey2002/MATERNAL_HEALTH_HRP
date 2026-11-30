@@ -1,4 +1,6 @@
 # Free-tier demo deployment. Synthetic data only; do not load real patient data.
+# Not kept warm by .github/workflows/keepalive.yml (that targets the pilot API);
+# this free-tier demo sleeps after ~15 minutes of inactivity.
 # See docs/runbooks/free-demo-deploy.md for the full walkthrough.
 services:
   - type: web

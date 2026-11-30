@@ -65,6 +65,8 @@ flowchart TD
     PgBouncer --> NeonDB
 ```
 
+The pilot API is kept warm by `.github/workflows/keepalive.yml`, which pings `https://hrp-pilot-api.onrender.com/ready` in a ~5h45m loop (69 pings, every 5 minutes) per run (concurrency group `keep-pilot-awake`, cancel-in-progress: false), because GitHub's `schedule` trigger is best-effort (~3-4 runs/day). Render's free tier sleeps after ~15 minutes of inactivity and `/ready` runs a database query, so the loop also keeps Neon warm. The demo (`https://hrp-demo.onrender.com`) is separate and is not kept warm.
+
 ---
 
 ## 3. Sovereign Statewide Deployment Topology (Target NIC / State Data Centre)

@@ -115,6 +115,10 @@ bootstrap to be a no-op (optional).
 
 - The service spins down after ~15 minutes of inactivity. The next request
   cold-starts in roughly 30–60 seconds.
+- This demo is **not** kept warm by the pilot keep-alive workflow
+  (`.github/workflows/keepalive.yml` targets `https://hrp-pilot-api.onrender.com/ready`
+  only); expect cold starts after ~15 minutes of inactivity. The pilot API is
+  kept warm in a ~5h45m loop because GitHub drops most `schedule` events.
 - 512 MB RAM, shared CPU. The server caps the database pool at 10 connections.
 - Neon free plan: ~0.5 GB storage and scale-to-zero. The synthetic dataset is
   a few hundred kilobytes.

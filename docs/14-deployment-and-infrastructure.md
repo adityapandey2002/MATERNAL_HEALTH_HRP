@@ -51,6 +51,7 @@ The repository maintains three Dockerfiles in the root directory:
 - **Architecture:** Combines the compiled React PWA and the Fastify backend server into a single container image. The Fastify server serves the static client files via `@fastify/static` and handles API requests under `/api`.
 - **Startup:** Automatically runs `npm run db:migrate` and `npm run db:seed` during container initialization (`docker-entrypoint.sh`).
 - **Data Policy:** Strictly for synthetic demonstration data (`https://hrp-demo.onrender.com`). **Never load real patient data into this instance.**
+- **Keep-alive (pilot only):** `.github/workflows/keepalive.yml` pings `https://hrp-pilot-api.onrender.com/ready` in a ~5h45m loop (69 pings, every 5 minutes) per run, with concurrency group `keep-pilot-awake` (cancel-in-progress: false), because GitHub's `schedule` trigger is best-effort (~3-4 runs/day). Render's free tier sleeps after ~15 minutes of inactivity and `/ready` runs a database query, so the loop also keeps Neon warm; on 3 consecutive failures the job exits to release the slot. The demo (`https://hrp-demo.onrender.com`) is not kept warm.
 
 ### 2.2 `Dockerfile.server` (Production Backend Image)
 - **Use Case:** Standalone backend container deployed behind a reverse proxy or load balancer.
