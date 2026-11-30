@@ -127,6 +127,8 @@ describe("AddPatientPage", () => {
   it("saves the registration and navigates to follow-ups", async () => {
     render(<AddPatientPage />, { wrapper: createWrapper() });
 
+    await screen.findByRole("option", { name: /Shivrajpur HSC/i });
+
     fireEvent.change(screen.getByLabelText(/^Mother's full name/), {
       target: { value: "Sita Devi" },
     });
@@ -143,6 +145,9 @@ describe("AddPatientPage", () => {
       target: { value: "2026-08-01" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: /PIH/i }));
+
+    fireEvent.change(screen.getByLabelText(/Systolic/i), { target: { value: "148" } });
+    fireEvent.change(screen.getByLabelText(/Diastolic/i), { target: { value: "94" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Add to HRP register" }));
 
@@ -268,6 +273,8 @@ describe("AddPatientPage", () => {
   it("submits multiple complications, referralFacilityType, and registrationHb", async () => {
     render(<AddPatientPage />, { wrapper: createWrapper() });
 
+    await screen.findByRole("option", { name: /Shivrajpur HSC/i });
+
     fireEvent.change(screen.getByLabelText(/^Mother's full name/), {
       target: { value: "Anjali Kumari" },
     });
@@ -291,6 +298,9 @@ describe("AddPatientPage", () => {
     const hbInput = screen.getByLabelText(/Haemoglobin \(Hb\)/i);
     fireEvent.change(hbInput, { target: { value: "6.8" } });
 
+    fireEvent.change(screen.getByLabelText(/Systolic/i), { target: { value: "150" } });
+    fireEvent.change(screen.getByLabelText(/Diastolic/i), { target: { value: "96" } });
+
     // Select referral to DH (District Sadar Hospital)
     fireEvent.click(screen.getByLabelText(/Yes — Refer case/i));
     fireEvent.change(screen.getByLabelText(/Referral destination facility/i), {
@@ -311,9 +321,69 @@ describe("AddPatientPage", () => {
       expect(saved.hrpComplications).toContain("ANEMIA");
       expect(saved.hrpComplications).toContain("PIH");
       expect(saved.registrationHb).toBe(6.8);
+      expect(saved.registrationBpSystolic).toBe(150);
+      expect(saved.registrationBpDiastolic).toBe(96);
       expect(saved.anemiaGrade).toBe("SEVERE");
       expect(saved.referred).toBe(true);
       expect(saved.referralFacilityType).toBe("DH");
+    });
+  });
+
+  it("requires the measurement that matches each selected complication", async () => {
+    render(<AddPatientPage />, { wrapper: createWrapper() });
+
+    await screen.findByRole("option", { name: /Shivrajpur HSC/i });
+
+    const fillBasics = () => {
+      fireEvent.change(screen.getByLabelText(/^Mother's full name/), {
+        target: { value: "Meena Devi" },
+      });
+      fireEvent.change(screen.getByLabelText(/^Mobile number/), {
+        target: { value: "9876543210" },
+      });
+      fireEvent.change(screen.getByLabelText(/^Age \(completed years\)/), {
+        target: { value: "26" },
+      });
+      fireEvent.change(screen.getByLabelText(/^Village \/ HWC/), {
+        target: { value: "fac-1" },
+      });
+      fireEvent.change(screen.getByLabelText(/^LMP/), {
+        target: { value: "2026-08-01" },
+      });
+    };
+
+    fillBasics();
+    fireEvent.click(screen.getByRole("checkbox", { name: /^PIH/ }));
+    expect(screen.getByLabelText(/Systolic/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to HRP register" }));
+    expect(screen.getByText("Enter the systolic pressure")).toBeInTheDocument();
+    expect(screen.getByText("Enter the diastolic pressure")).toBeInTheDocument();
+    expect(await patientRepo.list()).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText(/Systolic/i), { target: { value: "90" } });
+    fireEvent.change(screen.getByLabelText(/Diastolic/i), { target: { value: "95" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to HRP register" }));
+    expect(screen.getByText("Systolic must be higher than diastolic")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Systolic/i), { target: { value: "150" } });
+    fireEvent.change(screen.getByLabelText(/Diastolic/i), { target: { value: "96" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /^GDM/ }));
+
+    const sugarInput = screen.getByLabelText(/Blood sugar — mg\/dL/);
+    expect(sugarInput).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to HRP register" }));
+    expect(screen.getByText("Enter the blood sugar value (mg/dL)")).toBeInTheDocument();
+
+    fireEvent.change(sugarInput, { target: { value: "168" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to HRP register" }));
+
+    await vi.waitFor(async () => {
+      const [saved] = await patientRepo.list();
+      expect(saved?.registrationBpSystolic).toBe(150);
+      expect(saved?.registrationBpDiastolic).toBe(96);
+      expect(saved?.registrationBloodSugar).toBe(168);
     });
   });
 });

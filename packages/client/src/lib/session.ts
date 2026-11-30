@@ -1,7 +1,25 @@
-import type { UserRole } from "@hrp/shared";
+import type { User, UserRole } from "@hrp/shared";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import { isBlockRole, isDistrictRole, isFieldRole, isNodalRole } from "./nav";
+
+/**
+ * The signed-in user, read only from the `["auth", "me"]` query.
+ *
+ * `staleTime: 0` matters: `main.tsx` seeds this query from `localStorage` so an
+ * offline shell still knows the role, but a seeded value must refetch on the
+ * first online mount instead of being trusted for minutes. A stale cached user
+ * is exactly how the previous account's role used to survive a sign-in.
+ */
+export function useSessionUser(): User | null {
+  const { data } = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: () => api.auth.me(),
+    staleTime: 0,
+    retry: false,
+  });
+  return data ?? null;
+}
 
 /**
  * Role of the signed-in user.
@@ -11,13 +29,7 @@ import { isBlockRole, isDistrictRole, isFieldRole, isNodalRole } from "./nav";
  * tools for a field worker.
  */
 export function useUserRole(): UserRole {
-  const { data } = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: () => api.auth.me(),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
-  return data?.role ?? "ANM";
+  return useSessionUser()?.role ?? "ANM";
 }
 
 /**

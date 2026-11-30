@@ -1,4 +1,10 @@
-import type { Kysely } from "kysely";
+import {
+  DummyDriver,
+  Kysely,
+  PostgresAdapter,
+  PostgresIntrospector,
+  PostgresQueryCompiler,
+} from "kysely";
 import { describe, expect, it } from "vitest";
 import type { DB } from "../db/types.js";
 import {
@@ -10,6 +16,7 @@ import {
   isFacilityRoleCompatible,
   isPathInSubtree,
   pathSubtreeLikePattern,
+  referralVisibilityPredicate,
   resolveActor,
 } from "./scope.js";
 import type { ActorFacilityRecord, ActorLookup, ActorUserRecord } from "./scope.js";
@@ -84,8 +91,10 @@ describe("isFacilityRoleCompatible", () => {
   });
 
   it("maps CHO, BHM and DHS to their levels", () => {
+    expect(isFacilityRoleCompatible("CHO", "HSC")).toBe(true);
     expect(isFacilityRoleCompatible("CHO", "HWC")).toBe(true);
     expect(isFacilityRoleCompatible("CHO", "PHC")).toBe(true);
+    expect(isFacilityRoleCompatible("CHO", "BLOCK")).toBe(false);
     expect(isFacilityRoleCompatible("BHM", "BLOCK")).toBe(true);
     expect(isFacilityRoleCompatible("BHM", "CHC")).toBe(true);
     expect(isFacilityRoleCompatible("BHM", "DISTRICT")).toBe(false);
@@ -444,6 +453,99 @@ describe("createDbActorLookup", () => {
         scopeFacilityId: "fac-block",
         scopePath: BLOCK_PATH,
       },
+    ]);
+  });
+});
+
+describe("referralVisibilityPredicate", () => {
+  const HSC_PATH = `${BLOCK_PATH}.HSC_PACHIRA`;
+
+  function offlineDb(): Kysely<unknown> {
+    // The dummy driver never opens a connection; it only lets Kysely compile
+    // the WHERE clause so the test can assert the emitted SQL and parameters.
+    return new Kysely<unknown>({
+      dialect: {
+        createAdapter: () => new PostgresAdapter(),
+        createDriver: () => new DummyDriver(),
+        createIntrospector: (database) => new PostgresIntrospector(database),
+        createQueryCompiler: () => new PostgresQueryCompiler(),
+      },
+    });
+  }
+
+  function compileFor(
+    actor: ReturnType<typeof buildActorScope>,
+    fromColumn = "from_facility.path",
+    toColumn = "to_facility.path"
+  ): { sql: string; parameters: readonly unknown[] } {
+    return offlineDb()
+      .selectFrom("referrals")
+      .select("referrals.id")
+      .where(referralVisibilityPredicate(actor, fromColumn, toColumn))
+      .compile();
+  }
+
+  function anmAt(userId: string) {
+    return buildActorScope(
+      { id: userId, role: "ANM", facilityId: "fac-hsc", isActive: true },
+      { id: "fac-hsc", path: HSC_PATH, level: "HSC" }
+    );
+  }
+
+  it("keys the ANM branch on the referring user, not the shared facility", () => {
+    const { sql: query, parameters } = compileFor(anmAt("anm-a"));
+
+    expect(query).toContain('"referrals"."referred_by"');
+    expect(parameters).toEqual(["anm-a"]);
+    expect(query).not.toContain("from_facility");
+  });
+
+  it("gives two ANMs at one HSC different visibility", () => {
+    const first = compileFor(anmAt("anm-a"));
+    const second = compileFor(anmAt("anm-b"));
+
+    expect(first.parameters).toEqual(["anm-a"]);
+    expect(second.parameters).toEqual(["anm-b"]);
+    expect(first.sql).toBe(second.sql);
+  });
+
+  it("keeps the supervisor branches matching either endpoint of the subtree", () => {
+    const bhm = buildActorScope(
+      { id: "bhm-1", role: "BHM", facilityId: "fac-block", isActive: true },
+      { id: "fac-block", path: BLOCK_PATH, level: "BLOCK" }
+    );
+
+    const { sql: query, parameters } = compileFor(bhm);
+
+    expect(query).toContain('"from_facility"."path"');
+    expect(query).toContain('"to_facility"."path"');
+    expect(parameters).toContain(BLOCK_PATH);
+    expect(query).not.toContain('"referrals"."referred_by"');
+  });
+
+  it("lets a REFERRAL_NODAL grant widen the ANM branch", () => {
+    const anm = buildActorScope(
+      { id: "anm-a", role: "ANM", facilityId: "fac-hsc", isActive: true },
+      { id: "fac-hsc", path: HSC_PATH, level: "HSC" },
+      [
+        {
+          responsibility: "REFERRAL_NODAL",
+          scopeFacilityId: "fac-block",
+          scopePath: BLOCK_PATH,
+        },
+      ]
+    );
+
+    const { sql: query, parameters } = compileFor(anm);
+
+    expect(query).toContain('"referrals"."referred_by"');
+    expect(query).toContain('"from_facility"."path"');
+    expect(parameters).toEqual([
+      "anm-a",
+      BLOCK_PATH,
+      `${BLOCK_PATH}.%`,
+      BLOCK_PATH,
+      `${BLOCK_PATH}.%`,
     ]);
   });
 });

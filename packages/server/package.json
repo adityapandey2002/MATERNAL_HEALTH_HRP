@@ -14,7 +14,8 @@
     "coverage": "vitest run --coverage",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
-    "db:seed:raniganj": "tsx src/db/seed-raniganj.ts"
+    "db:seed:raniganj": "tsx src/db/seed-raniganj.ts",
+    "db:seed:pilot": "tsx src/db/seed-raniganj.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^9.4.0",

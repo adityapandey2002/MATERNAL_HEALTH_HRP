@@ -1,9 +1,9 @@
 import type { UserRole } from "@hrp/shared";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
-import { clearAllLocalData } from "../lib/db/repositories";
+import { clearAllLocalData, opRepo } from "../lib/db/repositories";
 import {
   type NavItem,
   type NavSection,
@@ -15,7 +15,7 @@ import {
   navFor,
   pageTitleFor,
 } from "../lib/nav";
-import { ROLE_LABEL } from "../lib/session";
+import { ROLE_LABEL, useSessionUser } from "../lib/session";
 import { clearCachedSession } from "../lib/session-cache";
 import { clearAccessToken } from "../lib/token-store";
 import { buildLabel } from "../lib/version";
@@ -28,15 +28,12 @@ const SECTION_ORDER: NavSection[] = ["Field work", "Oversight", "Account"];
 
 export default function Layout() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [moreOpen, setMoreOpen] = useState(false);
   const [online, setOnline] = useState(true);
 
-  const { data: user } = useQuery({
-    queryKey: ["auth", "me"],
-    queryFn: () => api.auth.me(),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
+  const user = useSessionUser();
 
   const { data: facilities } = useQuery({
     queryKey: ["facilities"],
@@ -73,21 +70,35 @@ export default function Layout() {
     // Signing out removes every cached patient record. The PIN and its wrapped
     // data key are deliberately kept so the device stays locked and usable
     // after the next sign-in; wiping the key would orphan the local database.
+    //
+    // Unsynced work is deleted with the device copy, so ask first when there is
+    // any. A dismissed prompt leaves the session untouched.
+    const pending = await opRepo.count().catch(() => 0);
+    if (pending > 0) {
+      const confirmed = window.confirm(
+        `${pending} ${pending === 1 ? "record is" : "records are"} waiting to sync. Signing out deletes the copy on this device. Sign out anyway?`
+      );
+      if (!confirmed) return;
+    }
+
+    await queryClient.cancelQueries();
+
     try {
       await api.auth.logout();
-    } finally {
-      // The server cleared the refresh cookie; the short-lived access token
-      // must go too, otherwise reloading /login would sign the user straight
-      // back in.
-      clearAccessToken();
-      clearCachedSession();
-      try {
-        await clearAllLocalData();
-      } catch {
-        // A closed or unavailable database must not trap the user in the app.
-      }
-      window.location.href = "/login";
+    } catch {
+      // Offline sign-out is expected in the field. The local wipe below is the
+      // part that matters; the server cookie expires on its own.
     }
+
+    clearAccessToken();
+    clearCachedSession();
+    try {
+      await clearAllLocalData();
+    } catch {
+      // A closed or unavailable database must not trap the user in the app.
+    }
+    queryClient.clear();
+    navigate("/login", { replace: true });
   };
 
   return (

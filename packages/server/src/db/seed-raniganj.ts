@@ -1,589 +1,309 @@
 import bcrypt from "bcryptjs";
 import { db } from "./client.js";
 import { facilityPathFor } from "./facility-path.js";
+import { resetDatabase } from "./reset.js";
+import { assertSeedAllowed } from "./seed-guard.js";
+import type { DbUserRole } from "./types.js";
 
-// Auto-generated from HR_DATA_RANIGANJ.xlsx
-// Raniganj block, Araria district - real ANM + CHO accounts
-// Default password for all accounts: Raniganj@2026 (change on first login)
+// Araria pilot dataset, generated from ANM_RANIGANJ.xlsx (Raniganj block).
+//
+// 8 HSC/HWC facilities, 9 ANMs (two share PACHIRA (KAJRA)), one CHO per
+// facility, and the four block/district supervisory accounts.
+//
+// This seed replaces whatever is in the target database. It is guarded by
+// `assertSeedAllowed`, so a production run needs ALLOW_PRODUCTION_SEED=true.
 
-const DEFAULT_PASSWORD = "Raniganj@2026";
+const DEFAULT_PASSWORD = "Araria@2026";
+const LANGUAGE = "hi";
 
-const HSCS = [
-  "BAIJNATHPUR",
-  "BAIRAKH",
-  "BARAHARA",
-  "BASETHI",
-  "BAUSHI",
-  "BELSARA 1",
-  "BHAWANI NAGAR",
-  "DHOBANIYA",
-  "DUMARIYA",
-  "DUMARIYA  (HASANPUR)",
-  "DUMARIYA (BISTORIYA)",
-  "FARKIYA",
-  "GHAGHRI (IKRA)",
-  "GHAGRI",
-  "GHARBANDHA",
-  "GHARBANDHA (BAGULAHA)",
-  "GIDWASH",
-  "GOPALPUR",
-  "GUNWANTI",
-  "GUNWANTI 1",
-  "HIRDEYPUR (DHAMA)",
-  "HRIDAYPUR",
-  "INDARPUR",
-  "INDARPUR (BARBANNA)",
-  "INDARPUR (BARBANNA1)",
-  "JAGTA",
-  "JAGTA (KHARSAHI)",
-  "KALABALUA",
-  "KALABALUA 1",
-  "KAMALPUR",
-  "KAMALPUR(HANSHA )",
-  "KARNKIYA",
-  "KHARHAT",
-  "KOSKAPUR",
-  "KUMHRA (NANDANPUR)",
-  "KUMRAHA",
-  "LALPUR",
-  "LALPUR (KOHBARA BISANPUR)",
-  "MIRJAPUR (MAHSELI)",
-  "MIRZAPUR",
-  "MOHNI",
-  "MOHNI (HARPUR)",
-  "NARAYANPUR",
-  "NARAYANPUR (CHATIYONA)",
-  "NARAYANPUR (REHUA)",
-  "PACHIRA",
-  "PACHIRA (KAJRA )",
-  "PARIHARI",
-  "PARMANADPUR  (HINGNA)",
-  "PARMANANDPUR",
-  "PARMANANDPUR (KADWA)",
-  "PARMANANDPUR (KUPARI)",
-  "PARSAHAT",
-  "RAGHOPUR",
-  "RAMPUR",
-  "RAMPUR (BHORHA )",
-  "RUPAILI (SANJHELI)",
-  "RUPELI",
-  "TAMGHATTI",
-  "TAMGHATTI (UPHRAIL)",
-];
+interface PilotFacility {
+  /** Stable code used in `facilities.code` and the employee ID. */
+  code: string;
+  /** Display name shown in the app. */
+  name: string;
+}
 
-interface AnmSeed {
+export const PILOT_FACILITIES: readonly PilotFacility[] = [
+  { code: "GHARBANDHA", name: "Gharbandha" },
+  { code: "MOHNI", name: "Mohni" },
+  { code: "MOHNI_HARPUR", name: "Mohni (Harpur)" },
+  { code: "KUMHRA_NANDANPUR", name: "Kumhra (Nandanpur)" },
+  { code: "KAMALPUR_HANSHA", name: "Kamalpur (Hansha)" },
+  { code: "PACHIRA_KAJRA", name: "Pachira (Kajra)" },
+  { code: "DUMARIYA_HASANPUR", name: "Dumariya (Hasanpur)" },
+  { code: "JAGTA_KHARSAHI", name: "Jagta (Kharsahi)" },
+] as const;
+
+export interface PilotAccount {
+  employeeId: string;
   name: string;
   phone: string;
-  empId: string;
-  primaryHsc: string;
+  email?: string;
+  role: DbUserRole;
+  /** Facility code: one of PILOT_FACILITIES, or the block/district code. */
+  facilityCode: string;
 }
-const ANMS: AnmSeed[] = [
+
+/**
+ * The account list is the single source of truth for the seed and the runbook.
+ * Names and phone numbers come from the official ANM roster in the spreadsheet;
+ * CHO phone numbers are synthetic placeholders because the sheet lists no CHOs.
+ */
+export const PILOT_ACCOUNTS: readonly PilotAccount[] = [
+  // --- ANMs: one per facility, two at Pachira (Kajra) -----------------------
   {
+    employeeId: "AR_GHARBANDHA_01",
     name: "PUJA KUMARI",
     phone: "8540973073",
-    empId: "ARR_RANIGANJ_GHARBANDHA_01",
-    primaryHsc: "GHARBANDHA",
+    role: "ANM",
+    facilityCode: "GHARBANDHA",
   },
   {
+    employeeId: "AR_MOHNI_01",
     name: "REKHA KUMARI",
     phone: "8210697726",
-    empId: "ARR_RANIGANJ_MOHNI_01",
-    primaryHsc: "MOHNI",
+    role: "ANM",
+    facilityCode: "MOHNI",
   },
   {
+    employeeId: "AR_MOHNI_HARPUR_01",
     name: "SHARMILA KUMARI",
     phone: "8544444987",
-    empId: "ARR_RANIGANJ_MOHNI_HARPUR_01",
-    primaryHsc: "MOHNI (HARPUR)",
+    role: "ANM",
+    facilityCode: "MOHNI_HARPUR",
   },
   {
+    employeeId: "AR_KUMHRA_NANDANPUR_01",
     name: "MONIKA KUMARI",
     phone: "9123117665",
-    empId: "ARR_RANIGANJ_KUMHRA_NANDANPUR_01",
-    primaryHsc: "KUMHRA (NANDANPUR)",
+    role: "ANM",
+    facilityCode: "KUMHRA_NANDANPUR",
   },
   {
+    employeeId: "AR_KAMALPUR_HANSHA_01",
     name: "RANI KUMARI",
     phone: "6200353507",
-    empId: "ARR_RANIGANJ_KAMALPUR_HANSHA_01",
-    primaryHsc: "KAMALPUR(HANSHA )",
+    role: "ANM",
+    facilityCode: "KAMALPUR_HANSHA",
   },
   {
+    employeeId: "AR_PACHIRA_KAJRA_01",
     name: "SIMA KUMARI",
     phone: "7631381401",
-    empId: "ARR_RANIGANJ_PACHIRA_KAJRA_01",
-    primaryHsc: "PACHIRA (KAJRA )",
+    role: "ANM",
+    facilityCode: "PACHIRA_KAJRA",
   },
   {
+    employeeId: "AR_PACHIRA_KAJRA_02",
     name: "ANSHU BHARTI",
     phone: "9570340178",
-    empId: "ARR_RANIGANJ_PACHIRA_KAJRA_02",
-    primaryHsc: "PACHIRA (KAJRA )",
+    role: "ANM",
+    facilityCode: "PACHIRA_KAJRA",
   },
   {
+    employeeId: "AR_DUMARIYA_HASANPUR_01",
     name: "MANISHA KUMARI",
     phone: "6206782658",
-    empId: "ARR_RANIGANJ_DUMARIYA_HASANPUR_01",
-    primaryHsc: "DUMARIYA  (HASANPUR)",
+    role: "ANM",
+    facilityCode: "DUMARIYA_HASANPUR",
   },
   {
+    employeeId: "AR_JAGTA_KHARSAHI_01",
     name: "SANGITA KUMARI",
     phone: "9771355139",
-    empId: "ARR_RANIGANJ_JAGTA_KHARSAHI_01",
-    primaryHsc: "JAGTA (KHARSAHI)",
+    role: "ANM",
+    facilityCode: "JAGTA_KHARSAHI",
   },
-  {
-    name: "TANUJA KUMARI",
-    phone: "9155411567",
-    empId: "ARR_RANIGANJ_LALPUR_KOHBARA_BISANPUR_01",
-    primaryHsc: "LALPUR (KOHBARA BISANPUR)",
-  },
-  {
-    name: "SONI KUMARI",
-    phone: "9693059968",
-    empId: "ARR_RANIGANJ_PARMANADPUR_HINGNA_01",
-    primaryHsc: "PARMANADPUR  (HINGNA)",
-  },
-  { name: "RUPA KUMARI", phone: "9570501570", empId: "ARR_RANIGANJ_JAGTA_01", primaryHsc: "JAGTA" },
-  {
-    name: "BANDITA SHREE",
-    phone: "6202354819",
-    empId: "ARR_RANIGANJ_KAMALPUR_01",
-    primaryHsc: "KAMALPUR",
-  },
-  {
-    name: "GURIA KUMARI",
-    phone: "9234032297",
-    empId: "ARR_RANIGANJ_KAMALPUR_02",
-    primaryHsc: "KAMALPUR",
-  },
-  {
-    name: "RINKI KUMARI",
-    phone: "9570690777",
-    empId: "ARR_RANIGANJ_DUMARIYA_BISTORIYA_01",
-    primaryHsc: "DUMARIYA (BISTORIYA)",
-  },
-  {
-    name: "RUPAM KUMARI",
-    phone: "8709491955",
-    empId: "ARR_RANIGANJ_GHAGHRI_IKRA_01",
-    primaryHsc: "GHAGHRI (IKRA)",
-  },
-  {
-    name: "PRITI KUMARI",
-    phone: "7349828994",
-    empId: "ARR_RANIGANJ_MIRJAPUR_MAHSELI_01",
-    primaryHsc: "MIRJAPUR (MAHSELI)",
-  },
-  {
-    name: "VEENA KUMARI",
-    phone: "9852344520",
-    empId: "ARR_RANIGANJ_PARMANANDPUR_KUPARI_01",
-    primaryHsc: "PARMANANDPUR (KUPARI)",
-  },
-  {
-    name: "DUJA KUMARI",
-    phone: "7479554607",
-    empId: "ARR_RANIGANJ_PARMANANDPUR_01",
-    primaryHsc: "PARMANANDPUR",
-  },
-  {
-    name: "LOVELY KUMARI",
-    phone: "7250728107",
-    empId: "ARR_RANIGANJ_GUNWANTI_01",
-    primaryHsc: "GUNWANTI",
-  },
-  {
-    name: "PRATIMA KUMARI",
-    phone: "8789166157",
-    empId: "ARR_RANIGANJ_KARNKIYA_01",
-    primaryHsc: "KARNKIYA",
-  },
-  {
-    name: "PRAGATI KUMARI",
-    phone: "6200489993",
-    empId: "ARR_RANIGANJ_NARAYANPUR_CHATIYONA_01",
-    primaryHsc: "NARAYANPUR (CHATIYONA)",
-  },
-  {
-    name: "RICHA KUMARI",
-    phone: "6204022028",
-    empId: "ARR_RANIGANJ_GHAGRI_01",
-    primaryHsc: "GHAGRI",
-  },
-  {
-    name: "GURIYA KUMARI",
-    phone: "7903653170",
-    empId: "ARR_RANIGANJ_MIRZAPUR_01",
-    primaryHsc: "MIRZAPUR",
-  },
-  {
-    name: "ONIMA KUMARI",
-    phone: "9534421122",
-    empId: "ARR_RANIGANJ_LALPUR_01",
-    primaryHsc: "LALPUR",
-  },
-  {
-    name: "ANITA TUDDU",
-    phone: "8294975911",
-    empId: "ARR_RANIGANJ_LALPUR_02",
-    primaryHsc: "LALPUR",
-  },
-  {
-    name: "SUDHA KUMARI",
-    phone: "9334490694",
-    empId: "ARR_RANIGANJ_RAMPUR_BHORHA_01",
-    primaryHsc: "RAMPUR (BHORHA )",
-  },
-  {
-    name: "KOMAL KUMARI",
-    phone: "7488941095",
-    empId: "ARR_RANIGANJ_RAMPUR_BHORHA_02",
-    primaryHsc: "RAMPUR (BHORHA )",
-  },
-  {
-    name: "ANKITA KUMARI",
-    phone: "7856839441",
-    empId: "ARR_RANIGANJ_DHOBANIYA_01",
-    primaryHsc: "DHOBANIYA",
-  },
-  {
-    name: "SWATI PRIYA",
-    phone: "9472584925",
-    empId: "ARR_RANIGANJ_TAMGHATTI_UPHRAIL_01",
-    primaryHsc: "TAMGHATTI (UPHRAIL)",
-  },
-  {
-    name: "KARISHMA KUMARI",
-    phone: "6206429118",
-    empId: "ARR_RANIGANJ_TAMGHATTI_UPHRAIL_02",
-    primaryHsc: "TAMGHATTI (UPHRAIL)",
-  },
-  {
-    name: "SWEETY KUMARI",
-    phone: "7979095397",
-    empId: "ARR_RANIGANJ_RUPAILI_SANJHELI_01",
-    primaryHsc: "RUPAILI (SANJHELI)",
-  },
-  {
-    name: "NOOTAN KUMARI",
-    phone: "7667881200",
-    empId: "ARR_RANIGANJ_RAGHOPUR_01",
-    primaryHsc: "RAGHOPUR",
-  },
-  {
-    name: "ANITA KUMARI",
-    phone: "9696572719",
-    empId: "ARR_RANIGANJ_GHARBANDHA_BAGULAHA_01",
-    primaryHsc: "GHARBANDHA (BAGULAHA)",
-  },
-  {
-    name: "SUNITA KUMARI",
-    phone: "7295079568",
-    empId: "ARR_RANIGANJ_BAIJNATHPUR_01",
-    primaryHsc: "BAIJNATHPUR",
-  },
-  {
-    name: "NITU SINHA",
-    phone: "9155939620",
-    empId: "ARR_RANIGANJ_BAIRAKH_01",
-    primaryHsc: "BAIRAKH",
-  },
-  {
-    name: "RUHI BHARTI",
-    phone: "9508704077",
-    empId: "ARR_RANIGANJ_BARAHARA_01",
-    primaryHsc: "BARAHARA",
-  },
-  {
-    name: "CHUMBKI KUMARI",
-    phone: "9661233394",
-    empId: "ARR_RANIGANJ_INDARPUR_BARBANNA_01",
-    primaryHsc: "INDARPUR (BARBANNA)",
-  },
-  {
-    name: "PRABHA KUMARI",
-    phone: "9162239100",
-    empId: "ARR_RANIGANJ_BAUSHI_01",
-    primaryHsc: "BAUSHI",
-  },
-  {
-    name: "MINA KARN",
-    phone: "8987063061",
-    empId: "ARR_RANIGANJ_BELSARA_1_01",
-    primaryHsc: "BELSARA 1",
-  },
-  {
-    name: "NISHA KUMARI",
-    phone: "9204354382",
-    empId: "ARR_RANIGANJ_KALABALUA_1_01",
-    primaryHsc: "KALABALUA 1",
-  },
-  {
-    name: "RITU KUMARI",
-    phone: "9123280759",
-    empId: "ARR_RANIGANJ_BHAWANI_NAGAR_01",
-    primaryHsc: "BHAWANI NAGAR",
-  },
-  {
-    name: "SONAMANI KUMARI",
-    phone: "6203005310",
-    empId: "ARR_RANIGANJ_HIRDEYPUR_DHAMA_01",
-    primaryHsc: "HIRDEYPUR (DHAMA)",
-  },
-  {
-    name: "DIVYA BHARTI",
-    phone: "7260932033",
-    empId: "ARR_RANIGANJ_GIDWASH_01",
-    primaryHsc: "GIDWASH",
-  },
-  {
-    name: "DIVYA KUMARI",
-    phone: "7061846743",
-    empId: "ARR_RANIGANJ_GOPALPUR_01",
-    primaryHsc: "GOPALPUR",
-  },
-  {
-    name: "MANNU KUMARI",
-    phone: "7909037956",
-    empId: "ARR_RANIGANJ_GOPALPUR_02",
-    primaryHsc: "GOPALPUR",
-  },
-  {
-    name: "RANJU KUMARI",
-    phone: "6299765277",
-    empId: "ARR_RANIGANJ_DUMARIYA_01",
-    primaryHsc: "DUMARIYA",
-  },
-  {
-    name: "POONAM KUMARI",
-    phone: "6202197660",
-    empId: "ARR_RANIGANJ_PARIHARI_01",
-    primaryHsc: "PARIHARI",
-  },
-  {
-    name: "SHILA KUMARI",
-    phone: "8226836021",
-    empId: "ARR_RANIGANJ_KOSKAPUR_01",
-    primaryHsc: "KOSKAPUR",
-  },
-  {
-    name: "ANSHU KUMARI",
-    phone: "6201445825",
-    empId: "ARR_RANIGANJ_KOSKAPUR_02",
-    primaryHsc: "KOSKAPUR",
-  },
-  {
-    name: "PRIYANKA KUMARI",
-    phone: "8789181455",
-    empId: "ARR_RANIGANJ_KALABALUA_01",
-    primaryHsc: "KALABALUA",
-  },
-  {
-    name: "PRIYANKA BHARTI",
-    phone: "8340171665",
-    empId: "ARR_RANIGANJ_GUNWANTI_1_01",
-    primaryHsc: "GUNWANTI 1",
-  },
-  {
-    name: "SUSHILA KUMARI",
-    phone: "9534420715",
-    empId: "ARR_RANIGANJ_HRIDAYPUR_01",
-    primaryHsc: "HRIDAYPUR",
-  },
-  {
-    name: "SARBATI KUMARI",
-    phone: "7368977288",
-    empId: "ARR_RANIGANJ_NARAYANPUR_01",
-    primaryHsc: "NARAYANPUR",
-  },
-  {
-    name: "RUBI KUMARI",
-    phone: "8969344029",
-    empId: "ARR_RANIGANJ_RAMPUR_01",
-    primaryHsc: "RAMPUR",
-  },
-  {
-    name: "SARASWATI SINHA",
-    phone: "8210729926",
-    empId: "ARR_RANIGANJ_KUMRAHA_01",
-    primaryHsc: "KUMRAHA",
-  },
-  {
-    name: "LAKSHMI KUMARI",
-    phone: "7061949971",
-    empId: "ARR_RANIGANJ_PARSAHAT_01",
-    primaryHsc: "PARSAHAT",
-  },
-  {
-    name: "RITA KUMARI",
-    phone: "6299894254",
-    empId: "ARR_RANIGANJ_FARKIYA_01",
-    primaryHsc: "FARKIYA",
-  },
-  {
-    name: "JEEVAN JYOTI",
-    phone: "6201565237",
-    empId: "ARR_RANIGANJ_INDARPUR_01",
-    primaryHsc: "INDARPUR",
-  },
-  {
-    name: "SWETA KUMARI",
-    phone: "7004706478",
-    empId: "ARR_RANIGANJ_KHARHAT_01",
-    primaryHsc: "KHARHAT",
-  },
-];
 
-function hscCode(name: string): string {
-  return name
-    .toUpperCase()
-    .replace(/\(/g, "_")
-    .replace(/\)/g, "")
-    .replace(/\s+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_|_$/g, "");
+  // --- CHOs: one per facility ---------------------------------------------
+  {
+    employeeId: "AR_GHARBANDHA_CHO_01",
+    name: "CHO Gharbandha",
+    phone: "9100000001",
+    role: "CHO",
+    facilityCode: "GHARBANDHA",
+  },
+  {
+    employeeId: "AR_MOHNI_CHO_01",
+    name: "CHO Mohni",
+    phone: "9100000002",
+    role: "CHO",
+    facilityCode: "MOHNI",
+  },
+  {
+    employeeId: "AR_MOHNI_HARPUR_CHO_01",
+    name: "CHO Mohni (Harpur)",
+    phone: "9100000003",
+    role: "CHO",
+    facilityCode: "MOHNI_HARPUR",
+  },
+  {
+    employeeId: "AR_KUMHRA_NANDANPUR_CHO_01",
+    name: "CHO Kumhra (Nandanpur)",
+    phone: "9100000004",
+    role: "CHO",
+    facilityCode: "KUMHRA_NANDANPUR",
+  },
+  {
+    employeeId: "AR_KAMALPUR_HANSHA_CHO_01",
+    name: "CHO Kamalpur (Hansha)",
+    phone: "9100000005",
+    role: "CHO",
+    facilityCode: "KAMALPUR_HANSHA",
+  },
+  {
+    employeeId: "AR_PACHIRA_KAJRA_CHO_01",
+    name: "CHO Pachira (Kajra)",
+    phone: "9100000006",
+    role: "CHO",
+    facilityCode: "PACHIRA_KAJRA",
+  },
+  {
+    employeeId: "AR_DUMARIYA_HASANPUR_CHO_01",
+    name: "CHO Dumariya (Hasanpur)",
+    phone: "9100000007",
+    role: "CHO",
+    facilityCode: "DUMARIYA_HASANPUR",
+  },
+  {
+    employeeId: "AR_JAGTA_KHARSAHI_CHO_01",
+    name: "CHO Jagta (Kharsahi)",
+    phone: "9100000008",
+    role: "CHO",
+    facilityCode: "JAGTA_KHARSAHI",
+  },
+
+  // --- Block and district supervision --------------------------------------
+  {
+    employeeId: "BHM_RANIGANJ_01",
+    name: "BHM Raniganj",
+    phone: "9000000002",
+    role: "BHM",
+    facilityCode: "ARR_RANIGANJ",
+  },
+  {
+    employeeId: "HELPDESK_RANIGANJ_01",
+    name: "Helpdesk Block Raniganj",
+    phone: "9000000003",
+    email: "helpdesk.raniganj@araria.gov.in",
+    role: "HRP_HELPDESK_BLOCK",
+    facilityCode: "ARR_RANIGANJ",
+  },
+  {
+    employeeId: "HELPDESK_ARARIA_01",
+    name: "Helpdesk District Araria",
+    phone: "9000000004",
+    email: "helpdesk.araria@araria.gov.in",
+    role: "HRP_HELPDESK_DISTRICT",
+    facilityCode: "ARARIA",
+  },
+  {
+    employeeId: "DHS_ARARIA_01",
+    name: "DHS Araria",
+    phone: "9000000005",
+    role: "DHS",
+    facilityCode: "ARARIA",
+  },
+] as const;
+
+/**
+ * Host of the configured database, for the pre-delete log line. Never returns
+ * credentials, because a runbook transcript must be safe to paste.
+ */
+export function databaseHost(env: Record<string, string | undefined>): string {
+  const url = env.DATABASE_URL;
+  if (!url) return "DATABASE_URL is not set";
+  try {
+    return new URL(url).host || "unknown host";
+  } catch {
+    return "unparseable DATABASE_URL";
+  }
 }
 
 export async function seedRaniganj() {
-  console.log("Seeding Raniganj block data...");
+  assertSeedAllowed(process.env);
+
+  console.log(`Seeding the Araria pilot dataset into ${databaseHost(process.env)}`);
   const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
 
-  await db.deleteFrom("responsibilities").execute();
-  await db.deleteFrom("sync_queue").execute();
-  await db.deleteFrom("supervision_alerts").execute();
-  await db.deleteFrom("referrals").execute();
-  await db.deleteFrom("visits").execute();
-  await db.deleteFrom("patients").execute();
-  await db.deleteFrom("users").execute();
-  await db.deleteFrom("facilities").execute();
+  await resetDatabase();
 
   const facilityIds = new Map<string, string>();
   const facilityPaths = new Map<string, string>();
+
   const insertFacility = async (
     code: string,
     name: string,
-    level: string,
+    level: "STATE" | "DISTRICT" | "BLOCK" | "HSC",
     parentCode: string | null,
-    state: string,
     district: string,
     block: string
   ) => {
-    const parentId = parentCode ? facilityIds.get(parentCode) : undefined;
-    // Authorization scopes the block/district by this prefix, so it must be
-    // the full chain (`BIHAR.ARARIA.ARR_RANIGANJ.<HSC>`), never the bare code.
-    const path = facilityPathFor(parentCode ? facilityPaths.get(parentCode) : null, code);
+    const path = facilityPathFor(
+      parentCode ? (facilityPaths.get(parentCode) as string) : null,
+      code
+    );
     const inserted = await db
       .insertInto("facilities")
       .values({
         code,
         name,
-        level: level as "STATE" | "DISTRICT" | "BLOCK" | "HSC",
-        parent_id: parentId ?? null,
+        level,
+        parent_id: parentCode ? (facilityIds.get(parentCode) as string) : null,
         path,
-        state,
+        state: "Bihar",
         district,
         block,
       })
       .returning("id")
       .executeTakeFirstOrThrow();
+
     facilityIds.set(code, inserted.id);
     facilityPaths.set(code, path);
-    return inserted.id;
   };
 
-  await insertFacility("BIHAR", "Bihar", "STATE", null, "Bihar", "", "");
-  await insertFacility("ARARIA", "Araria", "DISTRICT", "BIHAR", "Bihar", "Araria", "");
-  await insertFacility(
-    "ARR_RANIGANJ",
-    "Raniganj",
-    "BLOCK",
-    "ARARIA",
-    "Bihar",
-    "Araria",
-    "Raniganj"
-  );
+  await insertFacility("BIHAR", "Bihar", "STATE", null, "", "");
+  await insertFacility("ARARIA", "Araria", "DISTRICT", "BIHAR", "Araria", "");
+  await insertFacility("ARR_RANIGANJ", "Raniganj", "BLOCK", "ARARIA", "Araria", "Raniganj");
 
-  const blockId = facilityIds.get("ARR_RANIGANJ") as string;
-  const districtId = facilityIds.get("ARARIA") as string;
-
-  for (const hsc of HSCS) {
-    await insertFacility(hscCode(hsc), hsc, "HSC", "ARR_RANIGANJ", "Bihar", "Araria", "Raniganj");
+  for (const facility of PILOT_FACILITIES) {
+    // Authorization scopes the block and district by this prefix, so the path
+    // must be the full chain (BIHAR.ARARIA.ARR_RANIGANJ.<CODE>), never the code.
+    await insertFacility(facility.code, facility.name, "HSC", "ARR_RANIGANJ", "Araria", "Raniganj");
   }
 
-  const anmValues = ANMS.map((a) => ({
-    employee_id: a.empId,
-    name: a.name,
-    phone: a.phone,
-    password_hash: passwordHash,
-    role: "ANM" as const,
-    facility_id: facilityIds.get(hscCode(a.primaryHsc)) as string,
-    language: "hi",
-  }));
-  await db.insertInto("users").values(anmValues).execute();
+  const userValues = PILOT_ACCOUNTS.map((account) => {
+    const facilityId = facilityIds.get(account.facilityCode);
+    if (!facilityId) {
+      throw new Error(`No seeded facility for account ${account.employeeId}`);
+    }
 
-  // CHO accounts - one per HSC
-  const choValues = HSCS.map((hsc, idx) => ({
-    employee_id: `CHO_RANIGANJ_${hscCode(hsc)}_${String(idx + 1).padStart(2, "0")}`,
-    name: `CHO ${hsc}`,
-    phone: `910000${String(idx + 1).padStart(4, "0")}`,
-    password_hash: passwordHash,
-    role: "CHO" as const,
-    facility_id: facilityIds.get(hscCode(hsc)) as string,
-    language: "hi",
-  }));
-  await db.insertInto("users").values(choValues).execute();
+    return {
+      employee_id: account.employeeId,
+      email: account.email ?? null,
+      name: account.name,
+      phone: account.phone,
+      password_hash: passwordHash,
+      role: account.role,
+      facility_id: facilityId,
+      language: LANGUAGE,
+    };
+  });
 
-  await db
-    .insertInto("users")
-    .values([
-      {
-        employee_id: "BHM_RANIGANJ_01",
-        name: "BHM Raniganj",
-        phone: "9000000002",
-        password_hash: passwordHash,
-        role: "BHM",
-        facility_id: blockId,
-        language: "hi",
-      },
-      {
-        employee_id: "HD_BLOCK_RANIGANJ_01",
-        name: "Helpdesk Block Raniganj",
-        email: "helpdesk.block.raniganj@araria.gov.in",
-        phone: "9000000003",
-        password_hash: passwordHash,
-        role: "HRP_HELPDESK_BLOCK",
-        facility_id: blockId,
-        language: "hi",
-      },
-      {
-        employee_id: "HD_DIST_ARARIA_01",
-        name: "Helpdesk District Araria",
-        email: "helpdesk.district.araria@araria.gov.in",
-        phone: "9000000004",
-        password_hash: passwordHash,
-        role: "HRP_HELPDESK_DISTRICT",
-        facility_id: districtId,
-        language: "hi",
-      },
-      {
-        employee_id: "DHS_ARARIA_01",
-        name: "DHS Araria",
-        phone: "9000000005",
-        password_hash: passwordHash,
-        role: "DHS",
-        facility_id: districtId,
-        language: "hi",
-      },
-    ])
-    .execute();
+  await db.insertInto("users").values(userValues).execute();
+
+  const anmCount = PILOT_ACCOUNTS.filter((account) => account.role === "ANM").length;
+  const choCount = PILOT_ACCOUNTS.filter((account) => account.role === "CHO").length;
 
   console.log(
-    `Seeded ${ANMS.length} ANMs, ${HSCS.length} HSCs, ${choValues.length} CHOs, and 4 helpdesk/BHM/DHS accounts.`
+    `Seeded ${anmCount} ANMs, ${choCount} CHOs, ${PILOT_ACCOUNTS.length - anmCount - choCount} supervisory accounts, and ${PILOT_FACILITIES.length} HSCs.`
   );
   console.log(`Default password for all accounts: ${DEFAULT_PASSWORD}`);
-  console.log("Employee IDs: ARR_RANIGANJ_<HSC>_<NN>");
-  console.log("CHO IDs: CHO_RANIGANJ_<HSC>_<NN>");
+  console.log("ANM and CHO employee IDs: AR_<HSC>_01 (ANM) and AR_<HSC>_CHO_01 (CHO)");
+}
+
+export async function seedPilot() {
+  await seedRaniganj();
 }
 
 const isMain =

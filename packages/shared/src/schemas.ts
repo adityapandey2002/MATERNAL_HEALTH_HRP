@@ -25,8 +25,12 @@ import {
  * `facility_id` and the acting user are derived from the access token on the
  * server, so they are not part of the client-supplied contract. Accepting
  * them would let a client record data against another facility.
+ *
+ * The payload stays a ZodObject (rather than being wrapped in `.superRefine`)
+ * so `partial()` and `extend()` keep working for updates and sync. The
+ * cross-field vitals rule is applied to the create schema only.
  */
-export const CreatePatientSchema = PatientSchema.omit({
+const PatientWriteSchema = PatientSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -38,7 +42,75 @@ export const CreatePatientSchema = PatientSchema.omit({
   anmName: true,
 });
 
-export const UpdatePatientSchema = CreatePatientSchema.partial();
+function selectedComplications(value: {
+  hrpComplication?: HrpComplication | null;
+  hrpComplications?: HrpComplication[];
+}): HrpComplication[] {
+  const listed = value.hrpComplications ?? [];
+
+  if (value.hrpComplication && !listed.includes(value.hrpComplication)) {
+    return [...listed, value.hrpComplication];
+  }
+
+  return listed;
+}
+
+/**
+ * A complication selects the measurement that defines it. Only the create
+ * path enforces this: historical rows and partial updates may hold any subset.
+ */
+function validateRegistrationVitals(
+  value: z.infer<typeof PatientWriteSchema>,
+  ctx: z.RefinementCtx
+): void {
+  const systolic = value.registrationBpSystolic ?? null;
+  const diastolic = value.registrationBpDiastolic ?? null;
+  const complications = selectedComplications(value);
+
+  if ((systolic === null) !== (diastolic === null)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [systolic === null ? "registrationBpSystolic" : "registrationBpDiastolic"],
+      message: "Record both systolic and diastolic blood pressure",
+    });
+  }
+
+  if (systolic !== null && diastolic !== null && systolic <= diastolic) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["registrationBpSystolic"],
+      message: "Systolic pressure must be higher than diastolic pressure",
+    });
+  }
+
+  if (complications.includes("ANEMIA") && (value.registrationHb ?? null) === null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["registrationHb"],
+      message: "Haemoglobin is required when anaemia is selected",
+    });
+  }
+
+  if (complications.includes("PIH") && (systolic === null || diastolic === null)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["registrationBpSystolic"],
+      message: "Blood pressure is required when PIH is selected",
+    });
+  }
+
+  if (complications.includes("GDM") && (value.registrationBloodSugar ?? null) === null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["registrationBloodSugar"],
+      message: "Blood sugar is required when gestational diabetes is selected",
+    });
+  }
+}
+
+export const CreatePatientSchema = PatientWriteSchema.superRefine(validateRegistrationVitals);
+
+export const UpdatePatientSchema = PatientWriteSchema.partial();
 
 export const CreateVisitSchema = VisitSchema.omit({
   id: true,
@@ -114,7 +186,7 @@ export const ReferralFilterSchema = z.object({
   toFacilityId: z.string().uuid().optional(),
 });
 
-export const SyncPatientSchema = CreatePatientSchema.extend({
+export const SyncPatientSchema = PatientWriteSchema.extend({
   id: z.string().uuid().optional(),
   updatedAt: DateInput.optional(),
 });

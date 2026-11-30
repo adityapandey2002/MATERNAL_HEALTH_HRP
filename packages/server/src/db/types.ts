@@ -54,6 +54,9 @@ export interface Patient {
   hrp_complication: string | null;
   hrp_complications: ColumnType<string[], string | undefined, string>;
   registration_hb: number | null;
+  registration_bp_systolic: number | null;
+  registration_bp_diastolic: number | null;
+  registration_blood_sugar: number | null;
   anemia_grade: string | null;
   referral_facility_type: string | null;
   asha_name: string | null;

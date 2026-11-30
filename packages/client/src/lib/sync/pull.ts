@@ -1,48 +1,60 @@
 import { api } from "../api";
 import { canUseLocalData } from "../crypto";
-import type { LocalFollowUp, LocalPatient, LocalVisit } from "../db/local-db";
-import { followUpRepo, metaRepo, patientRepo, visitRepo } from "../db/repositories";
+import type { LocalFollowUp, LocalPatient, LocalReferral, LocalVisit } from "../db/local-db";
+import { followUpRepo, metaRepo, patientRepo, referralRepo, visitRepo } from "../db/repositories";
 import { hasAccessToken } from "../token-store";
+import { getCachedSession } from "../session-cache";
+
+/**
+ * The pull endpoint has historically returned both camelCase and snake_case
+ * keys. Read either spelling and fall back to the column default.
+ */
+function pick<T>(row: Record<string, unknown>, camel: string, snake: string, fallback: T): T {
+  return (row[camel] ?? row[snake] ?? fallback) as T;
+}
+
+function complicationsOf(row: Record<string, unknown>): string[] {
+  const listed = row.hrpComplications ?? row.hrp_complications;
+
+  if (Array.isArray(listed)) return listed as string[];
+
+  const single = row.hrpComplication ?? row.hrp_complication;
+  return single ? [String(single)] : [];
+}
 
 function toLocalPatient(p: Record<string, unknown>): LocalPatient {
   return {
     id: String(p.id),
-    abhaId: (p.abhaId ?? p.abha_id ?? null) as string | null,
+    abhaId: pick(p, "abhaId", "abha_id", null),
     facilityId: String(p.facilityId ?? p.facility_id),
     registeredBy: String(p.registeredBy ?? p.registered_by),
-    anmName: (p.anmName ?? p.anm_name ?? null) as string | null,
+    anmName: pick(p, "anmName", "anm_name", null),
     name: String(p.name ?? ""),
     age: Number(p.age ?? 0),
-    phone: (p.phone ?? null) as string | null,
-    address: (p.address ?? null) as string | null,
-    hrpReason: (p.hrpReason ?? p.hrp_reason ?? null) as string | null,
-    hrpComplication: (p.hrpComplication ?? p.hrp_complication ?? null) as string | null,
-    hrpComplications: (Array.isArray(p.hrpComplications)
-      ? p.hrpComplications
-      : p.hrpComplication
-        ? [p.hrpComplication]
-        : []) as string[],
-    registrationHb: (p.registrationHb ?? p.registration_hb ?? null) as number | null,
-    anemiaGrade: (p.anemiaGrade ?? p.anemia_grade ?? null) as string | null,
-    ashaName: (p.ashaName ?? p.asha_name ?? null) as string | null,
-    ashaPhone: (p.ashaPhone ?? p.asha_phone ?? null) as string | null,
+    phone: pick(p, "phone", "phone", null),
+    address: pick(p, "address", "address", null),
+    hrpReason: pick(p, "hrpReason", "hrp_reason", null),
+    hrpComplication: pick(p, "hrpComplication", "hrp_complication", null),
+    hrpComplications: complicationsOf(p),
+    registrationHb: pick(p, "registrationHb", "registration_hb", null),
+    registrationBpSystolic: pick(p, "registrationBpSystolic", "registration_bp_systolic", null),
+    registrationBpDiastolic: pick(p, "registrationBpDiastolic", "registration_bp_diastolic", null),
+    registrationBloodSugar: pick(p, "registrationBloodSugar", "registration_blood_sugar", null),
+    anemiaGrade: pick(p, "anemiaGrade", "anemia_grade", null),
+    ashaName: pick(p, "ashaName", "asha_name", null),
+    ashaPhone: pick(p, "ashaPhone", "asha_phone", null),
     referred: Boolean(p.referred),
-    referralFacilityType: (p.referralFacilityType ?? p.referral_facility_type ?? null) as
-      | "CHC_FRU"
-      | "DH"
-      | null,
+    referralFacilityType: pick(p, "referralFacilityType", "referral_facility_type", null),
     isHrp: Boolean(p.isHrp ?? p.is_hrp),
-    followUpTrack: (p.followUpTrack ?? p.follow_up_track ?? null) as string | null,
-    followUpScheduledDate: (p.followUpScheduledDate ?? p.follow_up_scheduled_date ?? null) as
-      | string
-      | null,
+    followUpTrack: pick(p, "followUpTrack", "follow_up_track", null),
+    followUpScheduledDate: pick(p, "followUpScheduledDate", "follow_up_scheduled_date", null),
     followUpStatus: String(p.followUpStatus ?? p.follow_up_status ?? "PENDING"),
-    lmp: (p.lmp ?? null) as string | null,
-    edd: (p.edd ?? null) as string | null,
+    lmp: pick(p, "lmp", "lmp", null),
+    edd: pick(p, "edd", "edd", null),
     gravida: Number(p.gravida ?? 0),
     para: Number(p.para ?? 0),
     abortions: Number(p.abortions ?? 0),
-    riskFactors: (p.riskFactors ?? p.risk_factors ?? []) as string[],
+    riskFactors: pick(p, "riskFactors", "risk_factors", []),
     riskLevel: String(p.riskLevel ?? p.risk_level ?? "GREEN"),
     riskScore: Number(p.riskScore ?? p.risk_score ?? 0),
     isHighRisk: Boolean(p.isHighRisk ?? p.is_high_risk),
@@ -63,10 +75,15 @@ function toLocalVisit(v: Record<string, unknown>): LocalVisit {
     gestationalWeeks: Number(v.gestationalWeeks ?? v.gestational_weeks ?? 0),
     bpSystolic: (v.bpSystolic ?? v.bp_systolic ?? null) as number | null,
     bpDiastolic: (v.bpDiastolic ?? v.bp_diastolic ?? null) as number | null,
-    hemoglobin: (v.hemoglobin ?? null) as number | null,
+    hemoglobin: (v.hb ?? v.hemoglobin ?? null) as number | null,
     weight: (v.weight ?? null) as number | null,
     dangerSigns: (v.dangerSigns ?? v.danger_signs ?? []) as string[],
-    supplements: (v.supplements ?? {}) as Record<string, boolean>,
+    supplements: (v.supplements ?? {
+      ifa: Boolean(v.ifaGiven ?? v.ifa_given),
+      calcium: Boolean(v.calciumGiven ?? v.calcium_given),
+      albendazole: Boolean(v.albendazoleGiven ?? v.albendazole_given),
+    }) as Record<string, boolean>,
+    fcmAdministered: Boolean(v.fcmAdministered ?? v.fcm_administered),
     referred: Boolean(v.referred),
     notes: (v.notes ?? null) as string | null,
     createdAt: String(v.createdAt ?? v.created_at),
@@ -75,6 +92,23 @@ function toLocalVisit(v: Record<string, unknown>): LocalVisit {
   };
 }
 
+function toLocalReferral(r: Record<string, unknown>): LocalReferral {
+  return {
+    id: String(r.id),
+    patientId: String(r.patientId ?? r.patient_id),
+    fromFacilityId: String(r.fromFacilityId ?? r.from_facility_id),
+    toFacilityId: String(r.toFacilityId ?? r.to_facility_id),
+    referredBy: String(r.referredBy ?? r.referred_by),
+    reason: String(r.reason ?? ""),
+    urgency: String(r.urgency ?? "RED"),
+    status: String(r.status ?? "PENDING"),
+    respondedAt: (r.respondedAt ?? r.responded_at ?? null) as string | null,
+    respondedBy: (r.respondedBy ?? r.responded_by ?? null) as string | null,
+    createdAt: String(r.createdAt ?? r.created_at),
+    updatedAt: String(r.updatedAt ?? r.updated_at),
+    syncStatus: "synced",
+  };
+}
 function toLocalFollowUp(f: Record<string, unknown>): LocalFollowUp {
   return {
     id: String(f.id),
@@ -111,10 +145,14 @@ export async function pullCohort(): Promise<void> {
       await patientRepo.upsert(toLocalPatient(p as Record<string, unknown>));
     for (const v of res.visits ?? [])
       await visitRepo.upsert(toLocalVisit(v as Record<string, unknown>));
+    for (const r of res.referrals ?? [])
+      await referralRepo.upsert(toLocalReferral(r as Record<string, unknown>));
     for (const f of res.followUps ?? [])
       await followUpRepo.upsert(toLocalFollowUp(f as Record<string, unknown>));
     if (res.serverTimestamp)
       await metaRepo.set("lastPulledAt", new Date(res.serverTimestamp).toISOString());
+    const cached = getCachedSession();
+    if (cached?.user.id) await metaRepo.set("lastUserId", cached.user.id);
   } catch (err) {
     // Leave the existing cache intact; surface via sync status later.
     console.warn("[sync] pull failed:", err instanceof Error ? err.message : err);

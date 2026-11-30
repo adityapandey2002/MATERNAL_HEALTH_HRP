@@ -42,6 +42,9 @@ interface FormState {
   referred: boolean;
   referralFacilityType: "CHC_FRU" | "DH";
   hb: string;
+  bpSystolic: string;
+  bpDiastolic: string;
+  bloodSugar: string;
 }
 
 const INITIAL_FORM: FormState = {
@@ -54,9 +57,95 @@ const INITIAL_FORM: FormState = {
   referred: false,
   referralFacilityType: "CHC_FRU",
   hb: "",
+  bpSystolic: "",
+  bpDiastolic: "",
+  bloodSugar: "",
 };
 
 const VILLAGE_LEVELS = new Set(["VILLAGE", "HSC", "HWC"]);
+
+type FormErrors = Partial<Record<keyof FormState, string>>;
+
+/** Checks every field that is always required, plus the LMP window. */
+function identityErrors(form: FormState, validLmp: Date | null, villageCount: number): FormErrors {
+  const next: FormErrors = {};
+
+  if (!form.name.trim()) next.name = "Enter the mother's full name";
+
+  const phoneDigits = form.phone.replace(/\D/g, "");
+  if (!phoneDigits) next.phone = "Enter her 10-digit mobile number";
+  else if (phoneDigits.length !== 10) next.phone = "Enter a 10-digit mobile number";
+
+  const age = Number(form.age);
+  if (!form.age.trim() || Number.isNaN(age) || !Number.isInteger(age)) {
+    next.age = "Enter her age in completed years";
+  } else if (age < 15 || age > 55) {
+    next.age = "Age must be between 15 and 55";
+  }
+
+  if (villageCount > 0 && !form.villageId) next.villageId = "Select the village / HWC";
+  if (!validLmp) next.lmp = "Enter the last menstrual period date";
+  else if (validLmp.getTime() > Date.now()) next.lmp = "LMP cannot be in the future";
+  if (form.complications.length === 0) next.complications = "Select at least one HRP complication";
+
+  return next;
+}
+
+function bloodPressureErrors(form: FormState): FormErrors {
+  const next: FormErrors = {};
+  const systolic = Number(form.bpSystolic);
+  const diastolic = Number(form.bpDiastolic);
+
+  if (!form.bpSystolic.trim() || Number.isNaN(systolic)) {
+    next.bpSystolic = "Enter the systolic pressure";
+  } else if (systolic < 60 || systolic > 260) {
+    next.bpSystolic = "Systolic must be between 60 and 260 mmHg";
+  }
+
+  if (!form.bpDiastolic.trim() || Number.isNaN(diastolic)) {
+    next.bpDiastolic = "Enter the diastolic pressure";
+  } else if (diastolic < 30 || diastolic > 160) {
+    next.bpDiastolic = "Diastolic must be between 30 and 160 mmHg";
+  }
+
+  if (!next.bpSystolic && !next.bpDiastolic && systolic <= diastolic) {
+    next.bpSystolic = "Systolic must be higher than diastolic";
+  }
+
+  return next;
+}
+
+/**
+ * Each complication has one measurement that defines it, so the measurement is
+ * required only while that complication is selected.
+ */
+function vitalErrors(form: FormState): FormErrors {
+  const next: FormErrors = {};
+
+  if (form.complications.includes("ANEMIA")) {
+    const hbNum = Number(form.hb);
+    if (!form.hb.trim() || Number.isNaN(hbNum)) {
+      next.hb = "Enter the Hb value (g/dL) from the MCP card";
+    } else if (hbNum < 1 || hbNum > 20) {
+      next.hb = "Hb must be between 1 and 20 g/dL";
+    }
+  }
+
+  if (form.complications.includes("PIH")) {
+    Object.assign(next, bloodPressureErrors(form));
+  }
+
+  if (form.complications.includes("GDM")) {
+    const sugar = Number(form.bloodSugar);
+    if (!form.bloodSugar.trim() || Number.isNaN(sugar)) {
+      next.bloodSugar = "Enter the blood sugar value (mg/dL)";
+    } else if (!Number.isInteger(sugar) || sugar < 20 || sugar > 600) {
+      next.bloodSugar = "Blood sugar must be a whole number between 20 and 600 mg/dL";
+    }
+  }
+
+  return next;
+}
 
 function BloodDropIcon({ className }: { className?: string }) {
   return (
@@ -581,6 +670,120 @@ function AnemiaHbSection({
   );
 }
 
+function PihBpSection({
+  systolic,
+  diastolic,
+  onChangeSystolic,
+  onChangeDiastolic,
+  systolicError,
+  diastolicError,
+}: {
+  systolic: string;
+  diastolic: string;
+  onChangeSystolic: (value: string) => void;
+  onChangeDiastolic: (value: string) => void;
+  systolicError?: string;
+  diastolicError?: string;
+}) {
+  return (
+    <div className="w-full bg-gradient-to-br from-amber-50/70 via-orange-50/40 to-yellow-50/50 rounded-2xl p-4 border border-amber-200/90 shadow-xs space-y-2.5">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold text-slate-800">
+          Blood pressure — mmHg <span className="text-red-500">*</span>
+        </span>
+        <span className="text-[11px] text-slate-500 font-medium">Measured at registration</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="space-y-1">
+          <label htmlFor="patient-bp-systolic" className="text-[11px] font-semibold text-slate-600">
+            Systolic
+          </label>
+          <input
+            id="patient-bp-systolic"
+            type="number"
+            inputMode="numeric"
+            min={60}
+            max={260}
+            step="1"
+            value={systolic}
+            onChange={(e) => onChangeSystolic(e.target.value)}
+            placeholder="e.g. 150"
+            className="w-full h-11 px-3.5 bg-white text-slate-900 font-mono text-sm font-semibold rounded-xl border border-amber-300 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all placeholder:text-slate-400"
+          />
+          {systolicError && (
+            <p className="text-xs text-red-600 font-medium" role="alert" aria-live="polite">
+              {systolicError}
+            </p>
+          )}
+        </div>
+        <div className="space-y-1">
+          <label
+            htmlFor="patient-bp-diastolic"
+            className="text-[11px] font-semibold text-slate-600"
+          >
+            Diastolic
+          </label>
+          <input
+            id="patient-bp-diastolic"
+            type="number"
+            inputMode="numeric"
+            min={30}
+            max={160}
+            step="1"
+            value={diastolic}
+            onChange={(e) => onChangeDiastolic(e.target.value)}
+            placeholder="e.g. 96"
+            className="w-full h-11 px-3.5 bg-white text-slate-900 font-mono text-sm font-semibold rounded-xl border border-amber-300 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all placeholder:text-slate-400"
+          />
+          {diastolicError && (
+            <p className="text-xs text-red-600 font-medium" role="alert" aria-live="polite">
+              {diastolicError}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GdmSugarSection({
+  bloodSugar,
+  onChange,
+  error,
+}: {
+  bloodSugar: string;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  return (
+    <div className="w-full bg-gradient-to-br from-purple-50/70 via-indigo-50/40 to-violet-50/50 rounded-2xl p-4 border border-purple-200/90 shadow-xs space-y-2.5">
+      <div className="flex items-center justify-between">
+        <label htmlFor="patient-blood-sugar" className="text-xs font-bold text-slate-800">
+          Blood sugar — mg/dL <span className="text-red-500">*</span>
+        </label>
+        <span className="text-[11px] text-slate-500 font-medium">From lab / glucometer</span>
+      </div>
+      <input
+        id="patient-blood-sugar"
+        type="number"
+        inputMode="numeric"
+        min={20}
+        max={600}
+        step="1"
+        value={bloodSugar}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="e.g. 168"
+        className="w-full h-11 px-3.5 bg-white text-slate-900 font-mono text-sm font-semibold rounded-xl border border-purple-300 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all placeholder:text-slate-400"
+      />
+      {error && (
+        <p className="text-xs text-red-600 font-medium" role="alert" aria-live="polite">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ReferralSection({
   referred,
   referralFacilityType,
@@ -768,6 +971,9 @@ function buildLocalPatientRecord(
     hrpComplication: (data.hrpComplication ?? null) as string | null,
     hrpComplications: form.complications,
     registrationHb,
+    registrationBpSystolic: data.registrationBpSystolic ?? null,
+    registrationBpDiastolic: data.registrationBpDiastolic ?? null,
+    registrationBloodSugar: data.registrationBloodSugar ?? null,
     anemiaGrade,
     ashaName: data.ashaName ?? null,
     ashaPhone: data.ashaPhone ?? null,
@@ -827,6 +1033,8 @@ export default function AddPatientPage() {
   )?.name;
 
   const isAnemiaSelected = form.complications.includes("ANEMIA");
+  const isPihSelected = form.complications.includes("PIH");
+  const isGdmSelected = form.complications.includes("GDM");
 
   const createMutation = useMutation({
     mutationFn: async (data: CreatePatient & { id?: string }) => {
@@ -889,9 +1097,23 @@ export default function AddPatientPage() {
         ? prev.complications.filter((c) => c !== comp)
         : [...prev.complications, comp];
       const hb = next.includes("ANEMIA") ? prev.hb : "";
-      return { ...prev, complications: next, hb };
+      return {
+        ...prev,
+        complications: next,
+        hb,
+        bpSystolic: next.includes("PIH") ? prev.bpSystolic : "",
+        bpDiastolic: next.includes("PIH") ? prev.bpDiastolic : "",
+        bloodSugar: next.includes("GDM") ? prev.bloodSugar : "",
+      };
     });
-    setErrors((prev) => ({ ...prev, complications: undefined, hb: undefined }));
+    setErrors((prev) => ({
+      ...prev,
+      complications: undefined,
+      hb: undefined,
+      bpSystolic: undefined,
+      bpDiastolic: undefined,
+      bloodSugar: undefined,
+    }));
   };
 
   const checkForDuplicate = async (name: string) => {
@@ -913,34 +1135,10 @@ export default function AddPatientPage() {
   const edd = validLmp ? eddFromLmp(validLmp) : null;
 
   const validate = (): boolean => {
-    const next: Partial<Record<keyof FormState, string>> = {};
-    if (!form.name.trim()) next.name = "Enter the mother's full name";
-
-    const phoneDigits = form.phone.replace(/\D/g, "");
-    if (!phoneDigits) next.phone = "Enter her 10-digit mobile number";
-    else if (phoneDigits.length !== 10) next.phone = "Enter a 10-digit mobile number";
-
-    const age = Number(form.age);
-    if (!form.age.trim() || Number.isNaN(age) || !Number.isInteger(age)) {
-      next.age = "Enter her age in completed years";
-    } else if (age < 15 || age > 55) {
-      next.age = "Age must be between 15 and 55";
-    }
-
-    if (villageOptions.length > 0 && !form.villageId) next.villageId = "Select the village / HWC";
-    if (!validLmp) next.lmp = "Enter the last menstrual period date";
-    else if (validLmp.getTime() > Date.now()) next.lmp = "LMP cannot be in the future";
-    if (form.complications.length === 0)
-      next.complications = "Select at least one HRP complication";
-
-    if (isAnemiaSelected) {
-      const hbNum = Number(form.hb);
-      if (!form.hb.trim() || Number.isNaN(hbNum)) {
-        next.hb = "Enter the Hb value (g/dL) from the MCP card";
-      } else if (hbNum < 1 || hbNum > 20) {
-        next.hb = "Hb must be between 1 and 20 g/dL";
-      }
-    }
+    const next = {
+      ...identityErrors(form, validLmp, villageOptions.length),
+      ...vitalErrors(form),
+    };
 
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -952,6 +1150,9 @@ export default function AddPatientPage() {
 
     const villageName = villageOptions.find((option) => option.value === form.villageId)?.label;
     const hbNum = form.hb.trim() ? Number(form.hb) : null;
+    const bpSystolic = form.bpSystolic.trim() ? Number(form.bpSystolic) : null;
+    const bpDiastolic = form.bpDiastolic.trim() ? Number(form.bpDiastolic) : null;
+    const bloodSugar = form.bloodSugar.trim() ? Number(form.bloodSugar) : null;
     const primaryComplication = form.complications.includes("ANEMIA")
       ? "ANEMIA"
       : (form.complications[0] ?? null);
@@ -966,6 +1167,9 @@ export default function AddPatientPage() {
       hrpComplications: form.complications,
       hrpReason: hrpReasonForComplication(primaryComplication),
       registrationHb: isAnemiaSelected && hbNum !== null && !Number.isNaN(hbNum) ? hbNum : null,
+      registrationBpSystolic: isPihSelected && bpSystolic !== null ? bpSystolic : null,
+      registrationBpDiastolic: isPihSelected && bpDiastolic !== null ? bpDiastolic : null,
+      registrationBloodSugar: isGdmSelected && bloodSugar !== null ? bloodSugar : null,
       isHrp: true,
       referred: form.referred,
       referralFacilityType: form.referred ? form.referralFacilityType : null,
@@ -1247,6 +1451,36 @@ export default function AddPatientPage() {
               setErrors((prev) => ({ ...prev, hb: undefined }));
             }}
             error={errors.hb}
+          />
+        )}
+
+        {/* BP Section: shown when PIH is selected, because BP defines the diagnosis */}
+        {isPihSelected && (
+          <PihBpSection
+            systolic={form.bpSystolic}
+            diastolic={form.bpDiastolic}
+            onChangeSystolic={(val) => {
+              setForm((prev) => ({ ...prev, bpSystolic: val }));
+              setErrors((prev) => ({ ...prev, bpSystolic: undefined }));
+            }}
+            onChangeDiastolic={(val) => {
+              setForm((prev) => ({ ...prev, bpDiastolic: val }));
+              setErrors((prev) => ({ ...prev, bpDiastolic: undefined }));
+            }}
+            systolicError={errors.bpSystolic}
+            diastolicError={errors.bpDiastolic}
+          />
+        )}
+
+        {/* Sugar Section: shown when GDM is selected, because blood sugar defines the diagnosis */}
+        {isGdmSelected && (
+          <GdmSugarSection
+            bloodSugar={form.bloodSugar}
+            onChange={(val) => {
+              setForm((prev) => ({ ...prev, bloodSugar: val }));
+              setErrors((prev) => ({ ...prev, bloodSugar: undefined }));
+            }}
+            error={errors.bloodSugar}
           />
         )}
 

@@ -162,6 +162,12 @@ export const PatientSchema = z.object({
   hrpComplications: z.array(HrpComplication).optional(),
   /** Haemoglobin recorded at registration (g/dL). Required when hrpComplication === ANEMIA or ANEMIA is in complications. */
   registrationHb: z.number().min(1).max(20).nullable().optional(),
+  /** Systolic blood pressure recorded at registration (mmHg). Required for PIH. */
+  registrationBpSystolic: z.number().int().min(60).max(260).nullable().optional(),
+  /** Diastolic blood pressure recorded at registration (mmHg). Required for PIH. */
+  registrationBpDiastolic: z.number().int().min(30).max(160).nullable().optional(),
+  /** Blood sugar recorded at registration (mg/dL). Required for GDM. */
+  registrationBloodSugar: z.number().int().min(20).max(600).nullable().optional(),
   /** Computed from registrationHb. Null when no Hb was recorded. */
   anemiaGrade: AnemiaGrade.nullable().optional(),
   ashaName: z.string().nullable().optional(),

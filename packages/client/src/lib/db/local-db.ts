@@ -18,6 +18,12 @@ export interface LocalPatient {
   hrpComplications?: string[] | null;
   /** Haemoglobin recorded at registration (g/dL). Present when complication is ANEMIA. */
   registrationHb: number | null;
+  /** Systolic blood pressure recorded at registration (mmHg). Present when complication is PIH. */
+  registrationBpSystolic?: number | null;
+  /** Diastolic blood pressure recorded at registration (mmHg). Present when complication is PIH. */
+  registrationBpDiastolic?: number | null;
+  /** Blood sugar recorded at registration (mg/dL). Present when complication is GDM. */
+  registrationBloodSugar?: number | null;
   /** NHM anemia grade derived from registrationHb: SEVERE | MODERATE | MILD | NORMAL | null */
   anemiaGrade: string | null;
   ashaName: string | null;
@@ -89,6 +95,22 @@ export interface LocalFollowUp {
   syncStatus: SyncStatus;
 }
 
+export interface LocalReferral {
+  id: string;
+  patientId: string;
+  fromFacilityId: string;
+  toFacilityId: string;
+  referredBy: string;
+  reason: string;
+  urgency: string;
+  status: string;
+  respondedAt: string | null;
+  respondedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+  syncStatus: SyncStatus;
+}
+
 export interface PendingOp {
   seq?: number;
   entityType: "patient" | "visit" | "followUp";
@@ -120,6 +142,7 @@ export class HrpLocalDb extends Dexie {
   patients!: Table<LocalPatient, string>;
   visits!: Table<LocalVisit, string>;
   followUps!: Table<LocalFollowUp, string>;
+  referrals!: Table<LocalReferral, string>;
   pendingOps!: Table<PendingOp, number>;
   conflicts!: Table<ConflictRecord, number>;
   meta!: Table<MetaRecord, string>;
@@ -145,6 +168,11 @@ export class HrpLocalDb extends Dexie {
     this.version(3).stores({});
     // Version 4: adds hrpComplications, referralFacilityType.
     this.version(4).stores({});
+    // Version 5: adds the local referral cache so the referral history survives
+    // a pull and is available offline.
+    this.version(5).stores({
+      referrals: "id, patientId, fromFacilityId, toFacilityId, referredBy, status, updatedAt",
+    });
   }
 }
 

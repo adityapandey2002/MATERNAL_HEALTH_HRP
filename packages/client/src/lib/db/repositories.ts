@@ -16,6 +16,7 @@ import {
   type ConflictRecord,
   type LocalFollowUp,
   type LocalPatient,
+  type LocalReferral,
   type LocalVisit,
   type PendingOp,
   db,
@@ -154,7 +155,23 @@ export const visitRepo = {
   },
 };
 
-export const followUpRepo = {
+export const referralRepo = {
+  async upsert(referral: LocalReferral): Promise<void> {
+    assertLocalDataUsable();
+    await db.referrals.put(referral);
+  },
+  async listForPatient(patientId: string): Promise<LocalReferral[]> {
+    assertLocalDataUsable();
+    return db.referrals.where("patientId").equals(patientId).toArray();
+  },
+  async list(): Promise<LocalReferral[]> {
+    assertLocalDataUsable();
+    return db.referrals.toArray();
+  },
+  async count(): Promise<number> {
+    return db.referrals.count();
+  },
+};
   async get(id: string): Promise<LocalFollowUp | undefined> {
     assertLocalDataUsable();
     const row = await db.followUps.get(id);
@@ -304,11 +321,12 @@ export async function migrateLocalData(): Promise<void> {
 export async function clearAllLocalData(): Promise<void> {
   await db.transaction(
     "rw",
-    [db.patients, db.visits, db.followUps, db.pendingOps, db.conflicts, db.meta],
+    [db.patients, db.visits, db.followUps, db.pendingOps, db.conflicts, db.meta, db.referrals],
     async () => {
       await db.patients.clear();
       await db.visits.clear();
       await db.followUps.clear();
+      await db.referrals.clear();
       await db.pendingOps.clear();
       await db.conflicts.clear();
       await db.meta.clear();

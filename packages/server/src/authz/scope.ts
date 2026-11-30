@@ -89,7 +89,9 @@ export class AuthzError extends Error {
  */
 const ROLE_FACILITY_LEVELS: Record<UserRole, readonly FacilityLevel[]> = {
   ANM: ["VILLAGE", "HSC", "HWC"],
-  CHO: ["HWC", "PHC", "CHC"],
+  // The sheet labels each posting "HSC/HWC"; a CHO supervises the ANM working
+  // that catchment, so HSC must be a valid CHO posting as well.
+  CHO: ["HSC", "HWC", "PHC", "CHC"],
   HRP_HELPDESK_BLOCK: ["BLOCK", "CHC"],
   BHM: ["BLOCK", "CHC"],
   HRP_HELPDESK_DISTRICT: ["DISTRICT"],
@@ -122,19 +124,25 @@ export function facilityScopePredicate(actor: ActorScope, column: string): RawBu
 }
 
 /**
- * Referral visibility: an ANM only sees its own outbound referrals, while
+ * Referral visibility: an ANM only sees the referrals she created, while
  * supervisors see referrals touching either endpoint of their subtree. A
  * `REFERRAL_NODAL` grant widens that to either endpoint of the grant scope.
+ *
+ * The ANM branch keys on `referred_by` rather than the origin facility, because
+ * two ANMs can share one HSC: a colleague's hand-off is not hers to read even
+ * though the origin path matches. `referredByColumn` names that column on the
+ * query being filtered.
  */
 export function referralVisibilityPredicate(
   actor: ActorScope,
   fromColumn: string,
-  toColumn: string
+  toColumn: string,
+  referredByColumn = "referrals.referred_by"
 ): RawBuilder<boolean> {
   const conditions: RawBuilder<boolean>[] = [];
 
   if (actor.role === "ANM") {
-    conditions.push(sql<boolean>`(${sql.ref(fromColumn)} = ${actor.facilityPath})`);
+    conditions.push(sql<boolean>`(${sql.ref(referredByColumn)} = ${actor.userId})`);
   } else {
     conditions.push(pathScopePredicate(actor.facilityPath, fromColumn));
     conditions.push(pathScopePredicate(actor.facilityPath, toColumn));

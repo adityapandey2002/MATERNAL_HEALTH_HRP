@@ -82,6 +82,109 @@ describe("CreatePatientSchema", () => {
   it("requires a name", () => {
     expect(CreatePatientSchema.safeParse({ ...patient, name: "" }).success).toBe(false);
   });
+
+  it("accepts a PIH registration with both blood-pressure values", () => {
+    const parsed = CreatePatientSchema.parse({
+      ...patient,
+      hrpComplications: ["PIH"],
+      registrationBpSystolic: 152,
+      registrationBpDiastolic: 96,
+    });
+
+    expect(parsed.registrationBpSystolic).toBe(152);
+    expect(parsed.registrationBpDiastolic).toBe(96);
+  });
+
+  it("rejects a PIH registration without a complete blood pressure", () => {
+    const missing = CreatePatientSchema.safeParse({ ...patient, hrpComplication: "PIH" });
+    expect(missing.success).toBe(false);
+
+    const loneSystolic = CreatePatientSchema.safeParse({
+      ...patient,
+      hrpComplication: "PIH",
+      registrationBpSystolic: 150,
+    });
+    expect(loneSystolic.success).toBe(false);
+  });
+
+  it("rejects a diastolic value at or above the systolic value", () => {
+    const equal = CreatePatientSchema.safeParse({
+      ...patient,
+      hrpComplication: "PIH",
+      registrationBpSystolic: 120,
+      registrationBpDiastolic: 120,
+    });
+
+    expect(equal.success).toBe(false);
+  });
+
+  it("rejects blood-pressure values outside the plausible range", () => {
+    expect(
+      CreatePatientSchema.safeParse({
+        ...patient,
+        hrpComplication: "PIH",
+        registrationBpSystolic: 59,
+        registrationBpDiastolic: 40,
+      }).success
+    ).toBe(false);
+
+    expect(
+      CreatePatientSchema.safeParse({
+        ...patient,
+        hrpComplication: "PIH",
+        registrationBpSystolic: 200,
+        registrationBpDiastolic: 161,
+      }).success
+    ).toBe(false);
+  });
+
+  it("requires blood sugar for a GDM registration", () => {
+    expect(CreatePatientSchema.safeParse({ ...patient, hrpComplication: "GDM" }).success).toBe(
+      false
+    );
+
+    const parsed = CreatePatientSchema.parse({
+      ...patient,
+      hrpComplications: ["GDM"],
+      registrationBloodSugar: 168,
+    });
+    expect(parsed.registrationBloodSugar).toBe(168);
+  });
+
+  it("rejects blood sugar outside the plausible range", () => {
+    expect(
+      CreatePatientSchema.safeParse({
+        ...patient,
+        hrpComplication: "GDM",
+        registrationBloodSugar: 19,
+      }).success
+    ).toBe(false);
+
+    expect(
+      CreatePatientSchema.safeParse({
+        ...patient,
+        hrpComplication: "GDM",
+        registrationBloodSugar: 601,
+      }).success
+    ).toBe(false);
+  });
+
+  it("keeps requiring haemoglobin for an anaemia registration", () => {
+    expect(CreatePatientSchema.safeParse({ ...patient, hrpComplication: "ANEMIA" }).success).toBe(
+      false
+    );
+
+    expect(
+      CreatePatientSchema.parse({ ...patient, hrpComplication: "ANEMIA", registrationHb: 7.2 })
+        .registrationHb
+    ).toBe(7.2);
+  });
+
+  it("does not require vitals for complications without a measurement", () => {
+    expect(
+      CreatePatientSchema.safeParse({ ...patient, hrpComplication: "EDEMA" }).success
+    ).toBe(true);
+  });
 });
 
 describe("UpdatePatientSchema", () => {

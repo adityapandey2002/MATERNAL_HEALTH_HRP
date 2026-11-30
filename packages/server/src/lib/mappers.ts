@@ -56,6 +56,9 @@ export function mapPatientToRow(
     hrp_complication: data.hrpComplication ?? null,
     hrp_complications: toJson(data.hrpComplications ?? []),
     registration_hb: data.registrationHb ?? null,
+    registration_bp_systolic: data.registrationBpSystolic ?? null,
+    registration_bp_diastolic: data.registrationBpDiastolic ?? null,
+    registration_blood_sugar: data.registrationBloodSugar ?? null,
     anemia_grade: data.anemiaGrade ?? null,
     referral_facility_type: data.referralFacilityType ?? null,
     asha_name: data.ashaName ?? null,
@@ -73,8 +76,21 @@ export function mapPatientToRow(
   return row;
 }
 
+function applyRegistrationVitals(row: Updateable<DB["patients"]>, data: UpdatePatient): void {
+  if (data.registrationHb !== undefined) row.registration_hb = data.registrationHb ?? null;
+  if (data.registrationBpSystolic !== undefined)
+    row.registration_bp_systolic = data.registrationBpSystolic ?? null;
+  if (data.registrationBpDiastolic !== undefined)
+    row.registration_bp_diastolic = data.registrationBpDiastolic ?? null;
+  if (data.registrationBloodSugar !== undefined)
+    row.registration_blood_sugar = data.registrationBloodSugar ?? null;
+  if (data.anemiaGrade !== undefined) row.anemia_grade = data.anemiaGrade ?? null;
+}
+
 export function mapPatientChanges(data: UpdatePatient): Updateable<DB["patients"]> {
   const row: Updateable<DB["patients"]> = {};
+
+  applyRegistrationVitals(row, data);
 
   if (data.name !== undefined) row.name = data.name;
   if (data.age !== undefined) row.age = data.age;
@@ -85,8 +101,6 @@ export function mapPatientChanges(data: UpdatePatient): Updateable<DB["patients"
   if (data.hrpComplication !== undefined) row.hrp_complication = data.hrpComplication ?? null;
   if (data.hrpComplications !== undefined)
     row.hrp_complications = toJson(data.hrpComplications ?? []);
-  if (data.registrationHb !== undefined) row.registration_hb = data.registrationHb ?? null;
-  if (data.anemiaGrade !== undefined) row.anemia_grade = data.anemiaGrade ?? null;
   if (data.referralFacilityType !== undefined)
     row.referral_facility_type = data.referralFacilityType ?? null;
   if (data.isHrp !== undefined) row.is_hrp = data.isHrp;

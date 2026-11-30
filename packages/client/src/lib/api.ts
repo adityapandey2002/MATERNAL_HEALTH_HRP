@@ -26,6 +26,7 @@ import type {
 } from "@hrp/shared";
 
 import { getDeviceId } from "./device-id";
+import { clearAppCache } from "./query-client";
 import { clearCachedSession } from "./session-cache";
 import {
   ACCESS_TOKEN_KEY,
@@ -178,6 +179,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     // Clear session keys only: `localStorage.clear()` would also destroy the
     // wrapped data key and leave every encrypted record unreadable.
     if (navigator.onLine) {
+      clearAppCache();
       clearAccessToken();
       clearRefreshToken();
       clearCachedSession();

@@ -2,8 +2,8 @@ import type { Patient, Visit } from "@hrp/shared";
 import type { FollowUpListItem } from "@hrp/shared/schemas";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getCachedSession } from "../session-cache";
-import type { LocalFollowUp, LocalPatient, LocalVisit } from "./local-db";
-import { followUpRepo, patientRepo, visitRepo } from "./repositories";
+import type { LocalFollowUp, LocalPatient, LocalReferral, LocalVisit } from "./local-db";
+import { followUpRepo, patientRepo, referralRepo, visitRepo } from "./repositories";
 
 export function toPatient(lp: LocalPatient): Patient {
   return {
@@ -18,6 +18,13 @@ export function toPatient(lp: LocalPatient): Patient {
     address: lp.address,
     hrpReason: lp.hrpReason as Patient["hrpReason"],
     hrpComplication: lp.hrpComplication as Patient["hrpComplication"],
+    hrpComplications: (lp.hrpComplications ?? []) as Patient["hrpComplications"],
+    registrationHb: lp.registrationHb,
+    registrationBpSystolic: lp.registrationBpSystolic ?? null,
+    registrationBpDiastolic: lp.registrationBpDiastolic ?? null,
+    registrationBloodSugar: lp.registrationBloodSugar ?? null,
+    anemiaGrade: (lp.anemiaGrade ?? null) as Patient["anemiaGrade"],
+    referralFacilityType: (lp.referralFacilityType ?? null) as Patient["referralFacilityType"],
     ashaName: lp.ashaName,
     ashaPhone: lp.ashaPhone,
     referred: lp.referred,
@@ -93,6 +100,15 @@ export function useLocalVisits() {
     const rows = await readOrEmpty("visits", () => visitRepo.list());
     return rows.map(toVisit);
   }, []);
+}
+
+export function useLocalReferrals(patientId?: string) {
+  return useLiveQuery(async () => {
+    const rows = patientId
+      ? await readOrEmpty("referrals", () => referralRepo.listForPatient(patientId))
+      : await readOrEmpty("referrals", () => referralRepo.list());
+    return rows;
+  }, [patientId]);
 }
 
 /**

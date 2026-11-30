@@ -1,11 +1,12 @@
 import type { Login } from "@hrp/shared";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/ui/BrandMark";
 import { CheckIcon, ShieldCheckIcon } from "../components/ui/Icons";
 import { type ApiError, api } from "../lib/api";
 import { setCachedSession } from "../lib/session-cache";
+import { enforceSessionBoundary } from "../lib/session-isolation";
 import { pullCohort } from "../lib/sync/pull";
 
 const CAPABILITIES = [
@@ -19,16 +20,33 @@ const SHOW_DEMO_ACCESS = import.meta.env.VITE_DEMO_MODE !== "false";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [formData, setFormData] = useState<Login>({ employeeId: "", password: "" });
   const [error, setError] = useState("");
 
   const loginMutation = useMutation({
     mutationFn: api.auth.login,
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
+      // Clear first, then publish the new user. A component that reads
+      // ["auth", "me"] between the response and the navigation must never see
+      // the account that was signed in a moment ago.
+      queryClient.clear();
+
       localStorage.setItem("accessToken", data.accessToken);
       setCachedSession(data.user);
+
+      try {
+        // The device may have last belonged to a colleague. Remove their rows
+        // before this session can read the local database.
+        await enforceSessionBoundary(data.user.id, queryClient);
+      } catch {
+        // A closed or unavailable database must not block sign-in; the boot
+        // check runs again on the next load.
+      }
+
+      queryClient.setQueryData(["auth", "me"], data.user);
       void pullCohort();
-      navigate("/");
+      navigate("/", { replace: true });
     },
     onError: (err: ApiError) => {
       setError(err.message || "Invalid credentials");

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { db } from "./client.js";
+import { resetDatabase } from "./reset.js";
 import { seedDatabase } from "./seed.js";
 
 export type DemoBootstrapOutcome = "disabled" | "already-populated" | "seeded";
@@ -22,14 +23,7 @@ async function countUsersInDatabase(): Promise<number> {
 }
 
 export async function truncateDatabase(): Promise<void> {
-  await db.deleteFrom("responsibilities").execute();
-  await db.deleteFrom("sync_queue").execute();
-  await db.deleteFrom("supervision_alerts").execute();
-  await db.deleteFrom("referrals").execute();
-  await db.deleteFrom("visits").execute();
-  await db.deleteFrom("patients").execute();
-  await db.deleteFrom("users").execute();
-  await db.deleteFrom("facilities").execute();
+  await resetDatabase();
 }
 
 /**

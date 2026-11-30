@@ -141,6 +141,12 @@ export function PatientCards({
                   <p className="tnum mt-0.5 truncate text-2xs text-ink-subtle">
                     {patient.age} yrs · {gaLabel(patient)} · {getHrpReasonLabel(patient.hrpReason)}
                   </p>
+                  {patient.registrationBpSystolic != null &&
+                  patient.registrationBpDiastolic != null ? (
+                    <span className="badge badge-amber mt-1 text-2xs">
+                      Reg BP {patient.registrationBpSystolic}/{patient.registrationBpDiastolic}
+                    </span>
+                  ) : null}
                 </div>
                 <RiskBadge level={patient.riskLevel} size="sm" />
               </div>

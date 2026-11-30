@@ -47,7 +47,7 @@ import {
   villageLabel,
 } from "../lib/clinical";
 import type { LocalPatient, LocalVisit } from "../lib/db/local-db";
-import { toPatient, toVisit } from "../lib/db/queries";
+import { toPatient, toVisit, useLocalReferrals } from "../lib/db/queries";
 import { patientRepo, visitRepo } from "../lib/db/repositories";
 import { useCanWriteClinical } from "../lib/session";
 import { getCachedSession } from "../lib/session-cache";
@@ -736,6 +736,21 @@ function PatientDetailsCard({ patient }: { patient: Patient }) {
             label="EDD"
             value={patient.edd ? format(new Date(patient.edd), "d MMM yyyy") : "Not set"}
           />
+          {patient.registrationHb != null ? (
+            <DetailRow label="Hb at registration" value={`${patient.registrationHb} g/dL`} />
+          ) : null}
+          {patient.registrationBpSystolic != null && patient.registrationBpDiastolic != null ? (
+            <DetailRow
+              label="BP at registration"
+              value={`${patient.registrationBpSystolic}/${patient.registrationBpDiastolic} mmHg`}
+            />
+          ) : null}
+          {patient.registrationBloodSugar != null ? (
+            <DetailRow
+              label="Blood sugar at registration"
+              value={`${patient.registrationBloodSugar} mg/dL`}
+            />
+          ) : null}
           <DetailRow label="GA" value={ga === null ? "Unknown" : `${ga} weeks`} />
           <DetailRow
             label="Registered"
