@@ -5,6 +5,13 @@ name: Keep pilot awake
 # silently breaks the in-app update check. Pinging the health endpoint every
 # five minutes keeps the container (and the Neon database behind /ready) warm
 # without spending a paid plan.
+#
+# GitHub's `schedule` trigger is best-effort: under load it drops most events
+# (this repo sees ~3-4 firings a day instead of 288), and dropped slots leave no
+# run behind to alert on. So each job no longer pings once and exits: it stays
+# alive for ~5h45m, pinging every five minutes. Combined with the concurrency
+# group below, a fresh scheduled run takes over as soon as the previous one
+# ends, so a sparse trigger still yields near-continuous coverage.
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -13,19 +20,41 @@ on:
 permissions:
   contents: read
 
+# One keep-alive at a time. New triggers wait instead of cancelling the running
+# loop, so the hand-off between runs is immediate.
+concurrency:
+  group: keep-pilot-awake
+  cancel-in-progress: false
+
 jobs:
   ping:
     name: Ping pilot health
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    # 69 pings x 5 minutes = ~5h45m, leaving headroom under the 6h job limit.
+    timeout-minutes: 359
     steps:
-      - name: Hit /ready
+      - name: Hit /ready every 5 minutes
         env:
           API_URL: ${{ vars.PILOT_API_URL }}
         run: |
-          set -eu
+          set -u
           base="${API_URL%/api}"
-          echo "Pinging ${base}/ready"
-          # /ready runs a database query, so it keeps Neon warm as well as Render.
-          curl --fail --silent --show-error --max-time 30 "${base}/ready" | head -c 200
-          echo
+          echo "Pinging ${base}/ready every 5 minutes for up to ~5h45m"
+          failures=0
+          for i in $(seq 1 69); do
+            if body=$(curl --fail --silent --show-error --max-time 30 "${base}/ready"); then
+              echo "[$(date -u +%FT%TZ)] ok: $(printf '%s' "$body" | head -c 160)"
+              failures=0
+            else
+              failures=$((failures + 1))
+              echo "[$(date -u +%FT%TZ)] ping failed (${failures} consecutive)" >&2
+              # A cold start can fail once or twice; three in a row means the
+              # service is really down. Exit so the queued run can take over.
+              if [ "$failures" -ge 3 ]; then
+                echo "Three consecutive failures; releasing the slot" >&2
+                exit 1
+              fi
+            fi
+            sleep 300
+          done
+          echo "Keep-alive window complete; handing off to the next run"
