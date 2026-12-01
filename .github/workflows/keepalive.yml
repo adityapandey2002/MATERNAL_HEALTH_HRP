@@ -8,10 +8,12 @@ name: Keep pilot awake
 #
 # GitHub's `schedule` trigger is best-effort: under load it drops most events
 # (this repo sees ~3-4 firings a day instead of 288), and dropped slots leave no
-# run behind to alert on. So each job no longer pings once and exits: it stays
-# alive for ~5h45m, pinging every five minutes. Combined with the concurrency
-# group below, a fresh scheduled run takes over as soon as the previous one
-# ends, so a sparse trigger still yields near-continuous coverage.
+# run behind to alert on. So each job pings for ~5h30m and then dispatches its
+# own successor before exiting. The concurrency group keeps exactly one run
+# alive, and the queued successor starts the moment this one ends, so coverage
+# no longer depends on the cron firing. The schedule below is only the
+# bootstrap/recovery path (and the thing that restarts the chain after a
+# cancelled run).
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -19,9 +21,11 @@ on:
 
 permissions:
   contents: read
+  # The hand-off step dispatches this same workflow.
+  actions: write
 
-# One keep-alive at a time. New triggers wait instead of cancelling the running
-# loop, so the hand-off between runs is immediate.
+# One keep-alive at a time. A newly queued run replaces an older pending one
+# instead of cancelling the run that is currently pinging.
 concurrency:
   group: keep-pilot-awake
   cancel-in-progress: false
@@ -30,7 +34,7 @@ jobs:
   ping:
     name: Ping pilot health
     runs-on: ubuntu-latest
-    # 69 pings x 5 minutes = ~5h45m, leaving headroom under the 6h job limit.
+    # The ping window stops itself at ~5h30m; the headroom is for the hand-off.
     timeout-minutes: 359
     steps:
       - name: Hit /ready every 5 minutes
@@ -39,9 +43,13 @@ jobs:
         run: |
           set -u
           base="${API_URL%/api}"
-          echo "Pinging ${base}/ready every 5 minutes for up to ~5h45m"
+          # Deadline instead of a fixed ping count: a run that spends 30s
+          # timing out on each ping must still reach the hand-off step rather
+          # than being killed at the 6h job limit.
+          deadline=$(( $(date +%s) + 330 * 60 ))
+          echo "Pinging ${base}/ready every 5 minutes until $(date -u -d "@${deadline}" +%FT%TZ)"
           failures=0
-          for i in $(seq 1 69); do
+          while [ "$(date +%s)" -lt "$deadline" ]; do
             if body=$(curl --fail --silent --show-error --max-time 30 "${base}/ready"); then
               echo "[$(date -u +%FT%TZ)] ok: $(printf '%s' "$body" | head -c 160)"
               failures=0
@@ -49,7 +57,8 @@ jobs:
               failures=$((failures + 1))
               echo "[$(date -u +%FT%TZ)] ping failed (${failures} consecutive)" >&2
               # A cold start can fail once or twice; three in a row means the
-              # service is really down. Exit so the queued run can take over.
+              # service is really down. Exit so the successor can retry with a
+              # fresh connection instead of burning the rest of the window.
               if [ "$failures" -ge 3 ]; then
                 echo "Three consecutive failures; releasing the slot" >&2
                 exit 1
@@ -57,4 +66,23 @@ jobs:
             fi
             sleep 300
           done
-          echo "Keep-alive window complete; handing off to the next run"
+          echo "Ping window complete"
+
+      # Always runs, including after the failure exit above: a dead service
+      # still needs a watcher retrying every five minutes.
+      - name: Hand off to the next keep-alive run
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_REF: ${{ github.ref_name }}
+        run: |
+          for attempt in 1 2 3; do
+            if gh workflow run keepalive.yml --ref "${WORKFLOW_REF}"; then
+              echo "Queued the next keep-alive run on ${WORKFLOW_REF}"
+              exit 0
+            fi
+            echo "Hand-off attempt ${attempt} failed" >&2
+            sleep 20
+          done
+          echo "::error::Could not queue the next keep-alive run; the schedule will have to recover it"
+          exit 1
