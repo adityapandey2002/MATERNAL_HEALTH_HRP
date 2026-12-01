@@ -604,6 +604,7 @@ export const followUpRoutes: FastifyPluginAsync = async (app) => {
             .set({
               follow_up_track: next.track,
               follow_up_scheduled_date: next.scheduled_date,
+              follow_up_status: "PENDING",
               updated_at: now,
             })
             .where("id", "=", data.patientId)
@@ -724,6 +725,7 @@ export const followUpRoutes: FastifyPluginAsync = async (app) => {
           .set({
             follow_up_track: next.track,
             follow_up_scheduled_date: next.scheduled_date,
+            follow_up_status: "PENDING",
             updated_at: now,
           })
           .where("id", "=", existing.patient_id)

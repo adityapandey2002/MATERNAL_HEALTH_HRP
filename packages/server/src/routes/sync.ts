@@ -431,6 +431,7 @@ async function startNextFieldCycle(
     .set({
       follow_up_track: next.track,
       follow_up_scheduled_date: next.scheduled_date,
+      follow_up_status: "PENDING",
       updated_at: serverTimestamp,
     })
     .where("id", "=", patientId)
