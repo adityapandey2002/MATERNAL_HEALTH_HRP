@@ -587,11 +587,14 @@ export async function seedReferralFixtures(
       toFacilityId: facilities.chcA.id,
       referredBy: users.anmA.id,
     }),
+    // Village A2 has no ANM of its own, so the HWC-level CHO makes this referral.
+    // Keeping it off ANM A's list is what proves an ANM sees the referrals she
+    // created and not every hand-off inside her HSC.
     villageA2ToHwcA: await seedReferral(db, {
       patientId: patients.patientA2.id,
       fromFacilityId: facilities.villageA2.id,
       toFacilityId: facilities.hwcA.id,
-      referredBy: users.anmA.id,
+      referredBy: users.choA.id,
     }),
     chcAToDistrictA: await seedReferral(db, {
       patientId: patients.patientA.id,
