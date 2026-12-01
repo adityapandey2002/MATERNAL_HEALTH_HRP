@@ -47,6 +47,7 @@ export function toPatient(lp: LocalPatient): Patient {
 }
 
 export function toVisit(lv: LocalVisit): Visit {
+  const supplements = lv.supplements ?? {};
   return {
     id: lv.id,
     patientId: lv.patientId,
@@ -57,15 +58,23 @@ export function toVisit(lv: LocalVisit): Visit {
     gestationalWeeks: lv.gestationalWeeks,
     bpSystolic: lv.bpSystolic,
     bpDiastolic: lv.bpDiastolic,
-    hemoglobin: lv.hemoglobin,
+    hb: lv.hemoglobin,
     weight: lv.weight,
+    fundalHeight: null,
+    fetalHeartRate: null,
     dangerSigns: lv.dangerSigns as Visit["dangerSigns"],
-    supplements: lv.supplements,
+    ifaGiven: Boolean(supplements.ifa ?? supplements.ifaGiven),
+    calciumGiven: Boolean(supplements.calcium ?? supplements.calciumGiven),
+    albendazoleGiven: Boolean(supplements.albendazole ?? supplements.albendazoleGiven),
+    fcmAdministered: Boolean(lv.fcmAdministered),
     referred: lv.referred,
-    notes: lv.notes ?? undefined,
+    referralFacilityType: (lv.referralFacilityType as Visit["referralFacilityType"]) ?? null,
+    referralReason: null,
+    referralFacilityId: null,
+    notes: lv.notes ?? null,
     createdAt: new Date(lv.createdAt),
     updatedAt: new Date(lv.updatedAt),
-  } as unknown as Visit;
+  };
 }
 
 /**

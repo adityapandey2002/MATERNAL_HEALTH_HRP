@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
 import { db } from "./client.js";
+import { resetDatabase } from "./reset.js";
 import { assertSeedAllowed } from "./seed-guard.js";
 
 /**
@@ -114,17 +115,7 @@ const addDays = (value: Date, days: number): Date => new Date(value.getTime() + 
 export async function seedDatabase() {
   console.log("Seeding database...");
 
-  await db.deleteFrom("field_level_lists").execute();
-  await db.deleteFrom("follow_ups").execute();
-  await db.deleteFrom("user_nodal_designations").execute();
-  await db.deleteFrom("responsibilities").execute();
-  await db.deleteFrom("sync_queue").execute();
-  await db.deleteFrom("supervision_alerts").execute();
-  await db.deleteFrom("referrals").execute();
-  await db.deleteFrom("visits").execute();
-  await db.deleteFrom("patients").execute();
-  await db.deleteFrom("users").execute();
-  await db.deleteFrom("facilities").execute();
+  await resetDatabase();
 
   const passwordHash = await bcrypt.hash("password123", 10);
 

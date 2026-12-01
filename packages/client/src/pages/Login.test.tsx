@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../lib/api";
+import { metaRepo } from "../lib/db/repositories";
 import Login from "../pages/Login";
 
 vi.mock("../lib/api", () => ({
@@ -78,5 +79,50 @@ describe("Login Page", () => {
     // The refresh token is delivered as an httpOnly cookie and must never be
     // written to localStorage, where script could read it.
     expect(localStorage.setItem).not.toHaveBeenCalledWith("refreshToken", expect.anything());
+  });
+
+  it("clears stale query cache and updates session boundary on user switch", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(["patients", "stale"], [{ id: "old-patient" }]);
+    await metaRepo.set("lastUserId", "old-user-id");
+
+    vi.mocked(api.auth.login).mockResolvedValueOnce({
+      accessToken: "access-456",
+      user: {
+        id: "new-user-id",
+        employeeId: "AR_PACHIRA_KAJRA_02",
+        name: "ANSHU BHARTI",
+        phone: "9570340178",
+        role: "ANM",
+        facilityId: "fac-pachira",
+        language: "hi",
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <Login />
+        </BrowserRouter>
+      </QueryClientProvider>
+    );
+
+    fireEvent.change(screen.getByLabelText("Employee ID"), {
+      target: { value: "AR_PACHIRA_KAJRA_02" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Araria@2026" } });
+    fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    await vi.waitFor(async () => {
+      expect(await metaRepo.get("lastUserId")).toBe("new-user-id");
+    });
+
+    expect(queryClient.getQueryData(["patients", "stale"])).toBeUndefined();
+    expect(queryClient.getQueryData<{ employeeId: string }>(["auth", "me"])?.employeeId).toBe(
+      "AR_PACHIRA_KAJRA_02"
+    );
   });
 });

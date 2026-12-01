@@ -56,6 +56,27 @@ describe("serializePatient", () => {
 
     expect(patient.riskFactors).toEqual([]);
   });
+
+  it("serializes registration vitals and complications to camelCase", () => {
+    const patient = serializePatient({
+      ...row,
+      hrp_complication: "PIH",
+      hrp_complications: ["PIH", "GDM"],
+      registration_hb: 9.8,
+      registration_bp_systolic: 152,
+      registration_bp_diastolic: 96,
+      registration_blood_sugar: 168,
+    } as PatientRow);
+
+    expect(patient).toMatchObject({
+      hrpComplication: "PIH",
+      hrpComplications: ["PIH", "GDM"],
+      registrationHb: 9.8,
+      registrationBpSystolic: 152,
+      registrationBpDiastolic: 96,
+      registrationBloodSugar: 168,
+    });
+  });
 });
 
 const userRow: UserRow = {

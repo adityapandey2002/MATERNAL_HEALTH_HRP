@@ -1,4 +1,4 @@
-import { type RiskLevel, gestationalAgeWeeks } from "@hrp/shared";
+import { type RiskLevel, gestationalAgeWeeks, getPatientDisplayId } from "@hrp/shared";
 import { useState } from "react";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
@@ -49,7 +49,9 @@ export default function PatientsPage() {
     }
     if (search.trim()) {
       const q = search.trim().toLowerCase();
-      const hay = [p.name, p.ashaPhone ?? "", p.id].join(" ").toLowerCase();
+      const hay = [p.name, p.phone ?? "", p.ashaPhone ?? "", p.id, getPatientDisplayId(p.id)]
+        .join(" ")
+        .toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;

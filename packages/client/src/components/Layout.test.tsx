@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../lib/api";
+import { clearAllLocalData, opRepo } from "../lib/db/repositories";
 import Layout from "./Layout";
 
 vi.mock("../lib/api", () => ({
@@ -108,5 +109,46 @@ describe("Layout", () => {
     await waitFor(() =>
       expect(vi.mocked(localStorage.removeItem)).toHaveBeenCalledWith("accessToken")
     );
+  });
+
+  it("asks for confirmation before wiping queued offline work on sign out", async () => {
+    await clearAllLocalData();
+    await opRepo.enqueue({
+      entityType: "patient",
+      entityId: "p-queued",
+      op: "create",
+      payload: { name: "Queued" },
+      clientUpdatedAt: "2026-11-30T00:00:00Z",
+      attempts: 0,
+      lastError: null,
+      nextAttemptAt: 0,
+      createdAt: "2026-11-30T00:00:00Z",
+    });
+
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    renderLayout();
+    await screen.findByText("Asha Ben");
+
+    const [signOut] = screen.getAllByRole("button", { name: "Sign out" });
+    if (!signOut) throw new Error("Sign out control not rendered");
+    fireEvent.click(signOut);
+
+    await waitFor(() =>
+      expect(confirmSpy).toHaveBeenCalledWith(
+        expect.stringContaining("1 record is waiting to sync")
+      )
+    );
+    expect(await opRepo.count()).toBe(1);
+    expect(vi.mocked(localStorage.removeItem)).not.toHaveBeenCalledWith("accessToken");
+
+    confirmSpy.mockReturnValueOnce(true);
+    fireEvent.click(signOut);
+
+    await waitFor(() =>
+      expect(vi.mocked(localStorage.removeItem)).toHaveBeenCalledWith("accessToken")
+    );
+    expect(await opRepo.count()).toBe(0);
+    expect(vi.mocked(localStorage.removeItem)).not.toHaveBeenCalledWith("hrp_device_id");
+    confirmSpy.mockRestore();
   });
 });

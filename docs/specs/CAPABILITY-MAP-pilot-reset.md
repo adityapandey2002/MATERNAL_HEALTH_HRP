@@ -1,6 +1,6 @@
 # Capability Map: Pilot Access Reset & Multi-ANM Area Scope
 
-Status: Draft — awaiting approval (six module specs written)
+Status: Approved
 Owner: Product / Tech Lead
 Last reviewed: 2026-11-30
 Inputs: `ANM_RANIGANJ.xlsx` (8 HSC/HWC rows, 9 ANMs), current `seed-raniganj.ts`,
@@ -100,9 +100,13 @@ Shared initial password: `Araria@2026` (confirmed; rotate after hand-over).
 Build order: `pilot-access-reset` → `intake-vitals` → `area-scope-referrals`
 → `session-isolation` → `offline-multi-anm` → `pilot-reset-docs`.
 
-Each module has a spec: `SPEC-pilot-access-reset.md`, `SPEC-intake-vitals.md`,
-`SPEC-area-scope-referrals.md`, `SPEC-session-isolation.md`,
-`SPEC-offline-multi-anm.md`, `SPEC-pilot-reset-docs.md`.
+Each module has a spec:
+- [`SPEC-pilot-access-reset.md`](./SPEC-pilot-access-reset.md)
+- [`SPEC-intake-vitals.md`](./SPEC-intake-vitals.md)
+- [`SPEC-area-scope-referrals.md`](./SPEC-area-scope-referrals.md)
+- [`SPEC-session-isolation.md`](./SPEC-session-isolation.md)
+- [`SPEC-offline-multi-anm.md`](./SPEC-offline-multi-anm.md)
+- [`SPEC-pilot-reset-docs.md`](./SPEC-pilot-reset-docs.md)
 
 ## Additional defect found during specification
 

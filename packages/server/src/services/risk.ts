@@ -1,6 +1,8 @@
 import type { Patient, RiskLevel, Visit } from "@hrp/shared";
 import { calculateRiskScore } from "@hrp/shared/rules";
+import type { Kysely } from "kysely";
 import { db } from "../db/client.js";
+import type { DB } from "../db/types.js";
 import { toJson } from "../lib/mappers.js";
 import { serializePatient, serializeVisit } from "../lib/serializers.js";
 
@@ -12,14 +14,17 @@ import { serializePatient, serializeVisit } from "../lib/serializers.js";
  * every write that can change a patient's clinical picture. The offline-first
  * client may compute a provisional score, but it cannot be authoritative.
  */
-export async function recalculatePatientRisk(patientId: string): Promise<RiskLevel> {
-  const patientRow = await db
+export async function recalculatePatientRisk(
+  patientId: string,
+  database: Kysely<DB> = db
+): Promise<RiskLevel> {
+  const patientRow = await database
     .selectFrom("patients")
     .selectAll()
     .where("id", "=", patientId)
     .executeTakeFirstOrThrow();
 
-  const latestVisitRow = await db
+  const latestVisitRow = await database
     .selectFrom("visits")
     .selectAll()
     .where("patient_id", "=", patientId)
@@ -36,7 +41,7 @@ export async function recalculatePatientRisk(patientId: string): Promise<RiskLev
 
   const { score, level } = calculateRiskScore({ ...patient, riskFactors: mergedFactors }, visit);
 
-  await db
+  await database
     .updateTable("patients")
     .set({
       risk_factors: toJson(mergedFactors),

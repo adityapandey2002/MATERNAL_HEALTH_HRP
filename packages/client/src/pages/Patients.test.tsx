@@ -95,4 +95,18 @@ describe("PatientsPage", () => {
 
     expect((await screen.findAllByText("No patients found")).length).toBeGreaterThan(0);
   });
+
+  it("matches the mother's phone number and MS-2026 display ID in search", async () => {
+    await db.patients.put({ ...patient, phone: "9123456780" } as unknown as never);
+    render(<PatientsPage />, { wrapper: createWrapper() });
+
+    await screen.findAllByText("Rekha Devi");
+    const searchInput = screen.getByLabelText("Search patients");
+
+    fireEvent.change(searchInput, { target: { value: "9123456780" } });
+    expect((await screen.findAllByText("Rekha Devi")).length).toBeGreaterThan(0);
+
+    fireEvent.change(searchInput, { target: { value: "MS-2026-111111" } });
+    expect((await screen.findAllByText("Rekha Devi")).length).toBeGreaterThan(0);
+  });
 });

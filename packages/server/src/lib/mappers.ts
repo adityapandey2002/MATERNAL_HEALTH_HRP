@@ -1,4 +1,4 @@
-import type { HrpComplication } from "@hrp/shared";
+import { anemiaGradeFromHb } from "@hrp/shared";
 import type {
   CreatePatient,
   CreateReferral,
@@ -59,7 +59,7 @@ export function mapPatientToRow(
     registration_bp_systolic: data.registrationBpSystolic ?? null,
     registration_bp_diastolic: data.registrationBpDiastolic ?? null,
     registration_blood_sugar: data.registrationBloodSugar ?? null,
-    anemia_grade: data.anemiaGrade ?? null,
+    anemia_grade: data.anemiaGrade ?? anemiaGradeFromHb(data.registrationHb),
     referral_facility_type: data.referralFacilityType ?? null,
     asha_name: data.ashaName ?? null,
     asha_phone: data.ashaPhone ?? null,
@@ -85,6 +85,8 @@ function applyRegistrationVitals(row: Updateable<DB["patients"]>, data: UpdatePa
   if (data.registrationBloodSugar !== undefined)
     row.registration_blood_sugar = data.registrationBloodSugar ?? null;
   if (data.anemiaGrade !== undefined) row.anemia_grade = data.anemiaGrade ?? null;
+  else if (data.registrationHb !== undefined)
+    row.anemia_grade = anemiaGradeFromHb(data.registrationHb);
 }
 
 export function mapPatientChanges(data: UpdatePatient): Updateable<DB["patients"]> {

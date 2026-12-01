@@ -333,6 +333,10 @@ export default function SettingsPage() {
                     </dd>
                   </div>
                   <div className="field-row">
+                    <dt>Signed in as</dt>
+                    <dd className="tnum">{user?.employeeId ?? "—"}</dd>
+                  </div>
+                  <div className="field-row">
                     <dt>Records stored</dt>
                     <dd>This device only</dd>
                   </div>

@@ -10,7 +10,8 @@ Hierarchical index for agents and contributors. Load only the section you need.
 - `tasks/offline-pilot-plan.md` — offline-first pilot + Capacitor APK plan.
 - `tasks/offline-pilot-todo.md` — checklist for the above.
 - `docs/specs/` — feature specs (roles/follow-up, authz, web-security, pwa-privacy, …).
-- `docs/runbooks/` — ops runbooks (free-demo-deploy, offline-pilot).
+- `docs/specs/CAPABILITY-MAP-pilot-reset.md` — Araria pilot reset capability map and module specs (`SPEC-pilot-access-reset.md`, `SPEC-intake-vitals.md`, `SPEC-area-scope-referrals.md`, `SPEC-session-isolation.md`, `SPEC-offline-multi-anm.md`, `SPEC-pilot-reset-docs.md`).
+- `docs/runbooks/` — ops runbooks (`free-demo-deploy.md`, `offline-pilot.md`, `pilot-reset-araria.md`).
 
 ## Packages
 

@@ -42,6 +42,31 @@ describe("mapPatientToRow", () => {
     expect(row.address).toBeNull();
     expect(row.abha_id).toBeNull();
   });
+
+  it("maps registration vitals and complications to snake_case columns", () => {
+    const row = mapPatientToRow(
+      {
+        ...input,
+        hrpComplication: "PIH",
+        hrpComplications: ["PIH", "GDM"],
+        registrationHb: 9.5,
+        registrationBpSystolic: 152,
+        registrationBpDiastolic: 96,
+        registrationBloodSugar: 168,
+      },
+      { facilityId: "facility-1", registeredBy: "user-1" }
+    );
+
+    expect(row).toMatchObject({
+      hrp_complication: "PIH",
+      hrp_complications: '["PIH","GDM"]',
+      registration_hb: 9.5,
+      anemia_grade: "MODERATE",
+      registration_bp_systolic: 152,
+      registration_bp_diastolic: 96,
+      registration_blood_sugar: 168,
+    });
+  });
 });
 
 describe("mapPatientChanges", () => {
@@ -57,6 +82,20 @@ describe("mapPatientChanges", () => {
 
     expect(row.lmp).toBeInstanceOf(Date);
     expect(mapPatientChanges({ lmp: "not-a-date" })).not.toHaveProperty("lmp");
+  });
+
+  it("maps registration vital updates", () => {
+    const row = mapPatientChanges({
+      registrationBpSystolic: 146,
+      registrationBpDiastolic: 92,
+      registrationBloodSugar: 154,
+    });
+
+    expect(row).toEqual({
+      registration_bp_systolic: 146,
+      registration_bp_diastolic: 92,
+      registration_blood_sugar: 154,
+    });
   });
 });
 

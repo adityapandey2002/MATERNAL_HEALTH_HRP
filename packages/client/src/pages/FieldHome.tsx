@@ -11,6 +11,7 @@ import {
 import { Panel, PanelBody } from "../components/ui/Panel";
 import { useLocalFollowUpItems, useLocalPatients } from "../lib/db/queries";
 import { buildFollowUpLineList, isBreached } from "../lib/hrp";
+import { useSessionUser } from "../lib/session";
 import { syncNow, useSyncStatus } from "../lib/sync/engine";
 import { pullCohort } from "../lib/sync/pull";
 import { isOnline, onOnlineChange } from "../utils/sw";
@@ -83,6 +84,7 @@ export default function FieldHome() {
   const patients = useLocalPatients();
   const records = useLocalFollowUpItems();
   const sync = useSyncStatus();
+  const user = useSessionUser();
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -191,7 +193,10 @@ export default function FieldHome() {
                   <output className="mt-1 block text-xs text-ink-muted">{message}</output>
                 ) : null}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {user?.employeeId ? (
+                  <span className="badge badge-neutral tnum">{user.employeeId}</span>
+                ) : null}
                 {lastSync ? (
                   <span className={online ? "badge badge-green" : "badge badge-amber"}>
                     {online ? "Synced" : "As of"} {format(lastSync, "HH:mm")}

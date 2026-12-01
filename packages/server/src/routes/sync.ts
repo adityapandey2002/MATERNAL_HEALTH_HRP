@@ -48,8 +48,8 @@ interface Outcomes {
   rejected: RejectedItem[];
 }
 
-async function findPatientWithFacility(id: string) {
-  return db
+async function findPatientWithFacility(id: string, database: Kysely<DB> = db) {
+  return database
     .selectFrom("patients")
     .innerJoin("facilities", "facilities.id", "patients.facility_id")
     .selectAll("patients")
@@ -58,8 +58,8 @@ async function findPatientWithFacility(id: string) {
     .executeTakeFirst();
 }
 
-async function findVisitWithFacility(id: string) {
-  return db
+async function findVisitWithFacility(id: string, database: Kysely<DB> = db) {
+  return database
     .selectFrom("visits")
     .innerJoin("facilities", "facilities.id", "visits.facility_id")
     .selectAll("visits")
@@ -68,8 +68,8 @@ async function findVisitWithFacility(id: string) {
     .executeTakeFirst();
 }
 
-async function findReferralWithFacilities(id: string) {
-  return db
+async function findReferralWithFacilities(id: string, database: Kysely<DB> = db) {
+  return database
     .selectFrom("referrals")
     .innerJoin("facilities as from_facility", "from_facility.id", "referrals.from_facility_id")
     .innerJoin("facilities as to_facility", "to_facility.id", "referrals.to_facility_id")
@@ -107,7 +107,7 @@ async function syncPatients(
 ): Promise<void> {
   for (const p of patients) {
     try {
-      const existing = p.id ? await findPatientWithFacility(p.id) : undefined;
+      const existing = p.id ? await findPatientWithFacility(p.id, trx) : undefined;
 
       if (existing) {
         assertCan(actor, "patient:write", {
@@ -142,7 +142,7 @@ async function syncPatients(
         facilityPath: actor.homeFacilityPath,
       });
 
-      const hrpReason = p.hrpReason ?? null;
+      const hrpReason = p.hrpReason ?? hrpReasonForComplication(p.hrpComplication);
 
       const { score, level } = scoreUnregisteredPatient({
         name: p.name,
@@ -219,7 +219,7 @@ async function syncVisits(
 ): Promise<void> {
   for (const v of visits) {
     try {
-      const patient = await findPatientWithFacility(v.patientId);
+      const patient = await findPatientWithFacility(v.patientId, trx);
       if (!patient) {
         outcomes.rejected.push({
           entityType: "VISIT",
@@ -229,7 +229,7 @@ async function syncVisits(
         continue;
       }
 
-      const existing = v.id ? await findVisitWithFacility(v.id) : undefined;
+      const existing = v.id ? await findVisitWithFacility(v.id, trx) : undefined;
 
       if (existing) {
         assertCan(actor, "visit:write", {
@@ -267,8 +267,8 @@ async function syncVisits(
           .where("id", "=", existing.id)
           .execute();
 
-        await recalculatePatientRisk(existing.patient_id);
-        if (moved) await recalculatePatientRisk(v.patientId);
+        await recalculatePatientRisk(existing.patient_id, trx);
+        if (moved) await recalculatePatientRisk(v.patientId, trx);
         continue;
       }
 
@@ -290,7 +290,7 @@ async function syncVisits(
         })
         .execute();
 
-      await recalculatePatientRisk(v.patientId);
+      await recalculatePatientRisk(v.patientId, trx);
     } catch (err) {
       outcomes.rejected.push({
         entityType: "VISIT",
@@ -310,7 +310,7 @@ async function syncReferrals(
 ): Promise<void> {
   for (const r of referrals) {
     try {
-      const patient = await findPatientWithFacility(r.patientId);
+      const patient = await findPatientWithFacility(r.patientId, trx);
       if (!patient) {
         outcomes.rejected.push({
           entityType: "REFERRAL",
@@ -334,10 +334,10 @@ async function syncReferrals(
         continue;
       }
 
-      const existing = r.id ? await findReferralWithFacilities(r.id) : undefined;
+      const existing = r.id ? await findReferralWithFacilities(r.id, trx) : undefined;
 
       if (existing) {
-        const isCreator = existing.from_facility_path === actor.homeFacilityPath;
+        const isCreator = existing.referred_by === actor.userId;
         if (!isCreator) {
           assertCan(actor, "referral:respond", {
             type: "referral",
@@ -547,7 +547,9 @@ export const syncRoutes: FastifyPluginAsync = async (app) => {
     const syncedPatients = await db
       .selectFrom("patients")
       .innerJoin("facilities", "facilities.id", "patients.facility_id")
+      .leftJoin("users as anm", "anm.id", "patients.registered_by")
       .selectAll("patients")
+      .select("anm.name as anm_name")
       .where(facilityScopePredicate(actor, "facilities.path"))
       .execute();
     const syncedVisits = await db
@@ -572,7 +574,7 @@ export const syncRoutes: FastifyPluginAsync = async (app) => {
       .execute();
 
     return {
-      patients: syncedPatients.map((row) => serializePatient(row)),
+      patients: syncedPatients.map((row) => serializePatient(row, row.anm_name)),
       visits: syncedVisits.map(serializeVisit),
       referrals: syncedReferrals.map(serializeReferral),
       followUps: syncedFollowUps.map((row) => serializeFollowUp(row)),
@@ -590,7 +592,9 @@ export const syncRoutes: FastifyPluginAsync = async (app) => {
     const patients = await db
       .selectFrom("patients")
       .innerJoin("facilities", "facilities.id", "patients.facility_id")
+      .leftJoin("users as anm", "anm.id", "patients.registered_by")
       .selectAll("patients")
+      .select("anm.name as anm_name")
       .where(facilityScopePredicate(actor, "facilities.path"))
       .where("patients.updated_at", ">", sinceDate)
       .execute();
@@ -619,7 +623,7 @@ export const syncRoutes: FastifyPluginAsync = async (app) => {
       .execute();
 
     return {
-      patients: patients.map((row) => serializePatient(row)),
+      patients: patients.map((row) => serializePatient(row, row.anm_name)),
       visits: visits.map(serializeVisit),
       referrals: referrals.map(serializeReferral),
       followUps: followUps.map((row) => serializeFollowUp(row)),

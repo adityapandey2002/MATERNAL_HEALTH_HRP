@@ -76,6 +76,7 @@ describe("SettingsPage", () => {
 
     expect(await screen.findByText("1 change")).toBeInTheDocument();
     expect(await screen.findByText("1 to review")).toBeInTheDocument();
+    expect(screen.getByText("ANM001")).toBeInTheDocument();
     expect(screen.getByText(/The server kept a newer version/i)).toBeInTheDocument();
   });
 });

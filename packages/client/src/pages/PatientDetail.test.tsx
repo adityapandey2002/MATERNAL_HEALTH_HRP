@@ -178,4 +178,20 @@ describe("PatientDetailPage", () => {
 
     expect(await screen.findByText("Patient not found")).toBeInTheDocument();
   });
+
+  it("displays registration BP and blood sugar when recorded", async () => {
+    vi.mocked(api.patients.get).mockResolvedValue({
+      ...patient,
+      registrationHb: 9.8,
+      registrationBpSystolic: 150,
+      registrationBpDiastolic: 95,
+      registrationBloodSugar: 168,
+    });
+
+    render(<PatientDetailPage />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText("9.8 g/dL")).toBeInTheDocument();
+    expect(screen.getByText("150/95 mmHg")).toBeInTheDocument();
+    expect(screen.getByText("168 mg/dL")).toBeInTheDocument();
+  });
 });
