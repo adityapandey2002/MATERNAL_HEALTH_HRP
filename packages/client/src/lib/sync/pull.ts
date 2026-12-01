@@ -2,8 +2,8 @@ import { api } from "../api";
 import { canUseLocalData } from "../crypto";
 import type { LocalFollowUp, LocalPatient, LocalReferral, LocalVisit } from "../db/local-db";
 import { followUpRepo, metaRepo, patientRepo, referralRepo, visitRepo } from "../db/repositories";
-import { hasAccessToken } from "../token-store";
 import { getCachedSession } from "../session-cache";
+import { hasAccessToken } from "../token-store";
 
 /**
  * The pull endpoint has historically returned both camelCase and snake_case

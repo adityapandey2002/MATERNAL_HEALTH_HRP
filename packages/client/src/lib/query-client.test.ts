@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAppQueryClient, seedAuthFromCache, setAppQueryClient, clearAppCache } from "./query-client";
+import {
+  clearAppCache,
+  createAppQueryClient,
+  seedAuthFromCache,
+  setAppQueryClient,
+} from "./query-client";
 
 const CACHED_USER = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -42,8 +47,7 @@ describe("seedAuthFromCache", () => {
     const cachedAt = Date.now() - 60_000;
     vi.mocked(localStorage.getItem).mockImplementation((key: string) => {
       if (key === "accessToken") return "token-1";
-      if (key === "hrp-cached-session")
-        return JSON.stringify({ user: CACHED_USER, cachedAt });
+      if (key === "hrp-cached-session") return JSON.stringify({ user: CACHED_USER, cachedAt });
       return null;
     });
 

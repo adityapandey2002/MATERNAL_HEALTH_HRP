@@ -172,6 +172,8 @@ export const referralRepo = {
     return db.referrals.count();
   },
 };
+
+export const followUpRepo = {
   async get(id: string): Promise<LocalFollowUp | undefined> {
     assertLocalDataUsable();
     const row = await db.followUps.get(id);
