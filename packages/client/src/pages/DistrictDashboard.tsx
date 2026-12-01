@@ -134,21 +134,27 @@ export default function DistrictDashboard() {
         }
       />
 
-      <Panel className={online ? "bg-surface" : "border-triage-amber-line bg-triage-amber-bg"}>
-        <PanelBody className="flex flex-wrap items-center gap-3 py-3">
+      <div
+        className={`rounded-2xl border px-4 py-3 shadow-sm ${
+          online
+            ? "border-teal-100/90 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50"
+            : "border-amber-200/90 bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50"
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-3">
           <span
             aria-hidden="true"
-            className={`h-2 w-2 shrink-0 rounded-full ${
-              online ? "bg-triage-green-solid" : "bg-triage-amber-solid"
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              online ? "animate-pulse bg-emerald-500" : "bg-amber-500"
             }`}
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">
+            <p className="text-sm font-bold text-slate-900">
               {online
                 ? "District roll-up · live"
                 : "Offline · showing the last synced district data"}
             </p>
-            <p className="text-2xs text-ink-subtle">
+            <p className="text-xs text-slate-600">
               {online
                 ? "Block submissions and field updates roll into this view automatically."
                 : "Reconnect to refresh every block before acting on an escalation."}
@@ -158,15 +164,15 @@ export default function DistrictDashboard() {
             <SyncIcon className="h-3 w-3" />
             {online ? "Live" : "Offline"}
           </span>
-        </PanelBody>
-      </Panel>
+        </div>
+      </div>
 
       {isError ? (
         <div
-          className="rounded border border-triage-red-line bg-triage-red-bg px-4 py-3"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 shadow-sm"
           role="alert"
         >
-          <p className="text-sm font-medium text-triage-red">
+          <p className="text-sm font-semibold text-red-800">
             The district line list could not load. Counters below may be incomplete.
           </p>
         </div>
@@ -342,21 +348,21 @@ export default function DistrictDashboard() {
       {canManageTeam ? (
         <Link
           to="/team"
-          className="panel flex items-center gap-3 p-3 transition-colors hover:bg-canvas sm:p-4"
+          className="flex items-center gap-3 rounded-2xl border border-slate-100 border-l-[5px] border-l-indigo-500 bg-white p-3.5 shadow-sm transition-all hover:shadow-md sm:p-4"
         >
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded bg-primary-light text-primary-dark"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm"
           >
             <ActivityIcon className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-ink">Team &amp; access</span>
-            <span className="block text-2xs text-ink-subtle">
+            <span className="block text-sm font-bold text-slate-900">Team &amp; access</span>
+            <span className="block text-xs text-slate-500">
               Create BHM and district HRP Helpdesk accounts
             </span>
           </span>
-          <ArrowRightIcon className="h-4 w-4 text-ink-subtle" />
+          <ArrowRightIcon className="h-4 w-4 text-slate-400" />
         </Link>
       ) : null}
     </div>

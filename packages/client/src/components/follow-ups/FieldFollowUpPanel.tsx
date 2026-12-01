@@ -55,6 +55,7 @@ export default function FieldFollowUpPanel() {
   const patients = useLocalPatients();
   const records = useLocalFollowUpItems();
   const [recordModalRow, setRecordModalRow] = useState<FollowUpRow | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   // Refresh the cache when a connection is available; the list renders from
   // Dexie either way, so this never blocks the first paint.
@@ -152,12 +153,18 @@ export default function FieldFollowUpPanel() {
         />
       </div>
 
+      {savedNotice ? (
+        <output className="block rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 px-4 py-3 shadow-sm">
+          <p className="text-sm font-bold text-emerald-800">{savedNotice}</p>
+        </output>
+      ) : null}
+
       {statusMutation.isError ? (
         <div
-          className="rounded border border-triage-red-line bg-triage-red-bg px-4 py-3"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 shadow-sm"
           role="alert"
         >
-          <p className="text-sm font-medium text-triage-red">
+          <p className="text-sm font-bold text-red-800">
             Could not save that change on this device. Try again.
           </p>
         </div>
@@ -255,6 +262,9 @@ export default function FieldFollowUpPanel() {
         open={Boolean(recordModalRow)}
         row={recordModalRow}
         onClose={() => setRecordModalRow(null)}
+        onSuccess={() =>
+          setSavedNotice("Follow-up visit recorded. The next 15-day check-up is scheduled.")
+        }
       />
     </div>
   );
@@ -262,21 +272,21 @@ export default function FieldFollowUpPanel() {
 
 function BlockReviewCard({ row }: { row: FollowUpRow }) {
   return (
-    <article className="px-4 py-3 sm:px-5">
+    <article className="border-l-[5px] border-l-indigo-500 px-4 py-3.5 sm:px-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Link
             to={`/patients/${row.patientId}`}
-            className="block truncate text-sm font-semibold text-ink hover:text-primary hover:underline"
+            className="block truncate text-sm font-bold text-slate-900 hover:text-teal-700 hover:underline"
           >
             {row.patientName}
           </Link>
-          <p className="tnum mt-0.5 text-2xs text-ink-subtle">
+          <p className="tnum mt-0.5 text-xs text-slate-500">
             {row.age} yrs
             {row.village ? ` · ${row.village}` : ""} · due {formatShortDate(row.scheduledDate)}
           </p>
           {row.complication ? (
-            <p className="mt-1 text-2xs font-medium text-triage-red">
+            <p className="mt-1 text-xs font-semibold text-rose-700">
               {getHrpComplicationLabel(row.complication)}
             </p>
           ) : null}
@@ -286,7 +296,7 @@ function BlockReviewCard({ row }: { row: FollowUpRow }) {
         </span>
       </div>
 
-      <p className="mt-2 rounded bg-canvas px-2.5 py-1.5 text-2xs text-ink-muted">
+      <p className="mt-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-xs font-medium text-indigo-900">
         The Block HRP Helpdesk completes the first check-up before this row becomes active for you.
       </p>
     </article>
@@ -306,23 +316,29 @@ function FieldFollowUpCard({
 }) {
   const motherPhone = row.phone?.replace(/\D/g, "");
   const ashaPhone = row.ashaPhone?.replace(/\D/g, "");
+  const stripeColor =
+    row.status === "COMPLETE"
+      ? "border-l-emerald-500"
+      : row.status === "NOT_REACHABLE"
+        ? "border-l-slate-400"
+        : "border-l-teal-600";
 
   return (
-    <article className="px-4 py-3 sm:px-5">
+    <article className={`border-l-[5px] px-4 py-3.5 sm:px-5 ${stripeColor}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Link
             to={`/patients/${row.patientId}`}
-            className="block truncate text-sm font-semibold text-ink hover:text-primary hover:underline"
+            className="block truncate text-sm font-bold text-slate-900 hover:text-teal-700 hover:underline"
           >
             {row.patientName}
           </Link>
-          <p className="tnum mt-0.5 text-2xs text-ink-subtle">
+          <p className="tnum mt-0.5 text-xs text-slate-500">
             {row.age} yrs
             {row.village ? ` · ${row.village}` : ""} · due {formatShortDate(row.scheduledDate)}
           </p>
           {row.complication ? (
-            <p className="mt-1 text-2xs font-medium text-triage-red">
+            <p className="mt-1 text-xs font-semibold text-rose-700">
               {getHrpComplicationLabel(row.complication)}
             </p>
           ) : null}
@@ -333,7 +349,7 @@ function FieldFollowUpCard({
       </div>
 
       {row.status === "NOT_REACHABLE" ? (
-        <p className="mt-2 rounded bg-canvas px-2.5 py-1.5 text-2xs text-ink-muted">
+        <p className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
           Not reachable
           {row.lastAttemptAt
             ? ` · last attempt ${format(row.lastAttemptAt, "d MMM, HH:mm")}`
@@ -342,41 +358,50 @@ function FieldFollowUpCard({
       ) : null}
 
       {row.status === "COMPLETE" ? (
-        <p className="mt-2 text-2xs font-medium text-triage-green">{attributionLabel(row)}</p>
+        <p className="mt-2 text-xs font-semibold text-emerald-700">{attributionLabel(row)}</p>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn btn-primary btn-sm bg-teal-700 hover:bg-teal-800 text-white"
-            onClick={() => onOpenRecordModal(row)}
-            disabled={pending}
-            aria-label={`Mark complete for ${row.patientName}`}
-          >
-            <CheckIcon className="h-3.5 w-3.5" />
-            Complete & Record Visit
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => onStatus(row, "NOT_REACHABLE")}
-            disabled={pending || !row.followUpId}
-            aria-label={`Mark not reachable for ${row.patientName}`}
-          >
-            Not reachable
-          </button>
-          {motherPhone ? (
-            <a href={`tel:+91${motherPhone}`} className="btn btn-secondary btn-sm">
-              <PhoneIcon className="h-3.5 w-3.5" />
-              Call mother
-            </a>
+        <>
+          {row.lastCompletedAt ? (
+            <p className="mt-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800">
+              Completed {format(row.lastCompletedAt, "d MMM")}
+              {row.lastCompletedByName ? ` by ${row.lastCompletedByName}` : ""} · next due{" "}
+              {format(row.scheduledDate, "d MMM")}
+            </p>
           ) : null}
-          {ashaPhone ? (
-            <a href={`tel:+91${ashaPhone}`} className="btn btn-secondary btn-sm">
-              <PhoneIcon className="h-3.5 w-3.5" />
-              Call ASHA Sangini
-            </a>
-          ) : null}
-        </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => onOpenRecordModal(row)}
+              disabled={pending}
+              aria-label={`Mark complete for ${row.patientName}`}
+            >
+              <CheckIcon className="h-3.5 w-3.5" />
+              Complete & Record Visit
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => onStatus(row, "NOT_REACHABLE")}
+              disabled={pending || !row.followUpId}
+              aria-label={`Mark not reachable for ${row.patientName}`}
+            >
+              Not reachable
+            </button>
+            {motherPhone ? (
+              <a href={`tel:+91${motherPhone}`} className="btn btn-secondary btn-sm">
+                <PhoneIcon className="h-3.5 w-3.5" />
+                Call mother
+              </a>
+            ) : null}
+            {ashaPhone ? (
+              <a href={`tel:+91${ashaPhone}`} className="btn btn-secondary btn-sm">
+                <PhoneIcon className="h-3.5 w-3.5" />
+                Call ASHA Sangini
+              </a>
+            ) : null}
+          </div>
+        </>
       )}
 
       {!row.followUpId ? (

@@ -127,40 +127,56 @@ export default function FieldHome() {
     <div className="flex min-h-[calc(100vh-11rem)] flex-col gap-4">
       <Link
         to="/patients/new"
-        className="group flex flex-1 flex-col items-center justify-center gap-4 rounded-lg bg-primary-light px-6 py-14 text-center transition-colors hover:bg-primary/10 focus-visible:bg-primary/10"
+        className="group relative flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#095751] via-[#0d7a73] to-[#044c48] px-6 py-12 text-center text-white shadow-xl shadow-teal-950/15 transition-all hover:brightness-105 active:scale-[0.99]"
         aria-label="Add HRP case — open the registration form"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-10 -right-8 h-44 w-44 rounded-full bg-emerald-400/15 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-4 top-4 h-28 w-28 rounded-full bg-teal-300/10 blur-xl"
+        />
+
+        <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/25 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200 backdrop-blur-md">
+          <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-emerald-300" />
+          Field Register · Offline Ready
+        </span>
+
         <span
           aria-hidden="true"
-          className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-white transition-transform group-hover:scale-105"
+          className="relative z-10 flex h-20 w-20 items-center justify-center rounded-3xl border border-white/25 bg-white/15 text-white shadow-inner backdrop-blur-md transition-transform group-hover:scale-105"
         >
           <PlusIcon className="h-10 w-10" />
         </span>
-        <span className="text-2xl font-semibold tracking-tight text-primary-dark sm:text-3xl">
+
+        <span className="relative z-10 text-2xl font-bold tracking-tight text-white sm:text-3xl">
           Add HRP case
         </span>
-        <span className="btn btn-primary mt-2">
-          <PlusIcon className="h-4 w-4" />
+
+        <span className="relative z-10 mt-1 inline-flex min-h-touch items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-sm font-bold text-teal-950 shadow-md transition-transform group-hover:scale-[1.02]">
+          <PlusIcon className="h-4 w-4 text-teal-700" />
           Start registration
         </span>
       </Link>
 
       <section aria-live="polite" aria-label="Critical instruction">
         {urgent.length > 0 ? (
-          <Panel className="border-triage-red-line bg-triage-red-bg">
-            <PanelBody className="flex flex-wrap items-start gap-3">
+          <div className="rounded-2xl border border-rose-200 border-l-[5px] border-l-red-600 bg-gradient-to-r from-rose-50/90 to-red-50/60 p-4 shadow-sm">
+            <div className="flex flex-wrap items-start gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-surface text-triage-red"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-sm"
               >
                 <AlertTriangleIcon className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-semibold text-triage-red">
+                <h2 className="text-sm font-bold text-rose-950">
                   {urgent.length} {urgent.length === 1 ? "HRP needs" : "HRPs need"} follow-up
                   urgently
                 </h2>
-                <p className="mt-0.5 text-xs text-ink-muted">
+                <p className="mt-0.5 text-xs text-rose-800">
                   {urgent
                     .slice(0, 2)
                     .map((row) => row.patientName)
@@ -173,29 +189,39 @@ export default function FieldHome() {
                 Open follow-ups
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </Link>
-            </PanelBody>
-          </Panel>
+            </div>
+          </div>
         ) : (
-          <Panel className={online ? "" : "border-triage-amber-line bg-triage-amber-bg"}>
-            <PanelBody className="flex flex-wrap items-center gap-3">
+          <div
+            className={`rounded-2xl border p-4 shadow-sm ${
+              online
+                ? "border-teal-100/90 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50"
+                : "border-amber-200/90 bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50"
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-3">
               <span
                 aria-hidden="true"
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded ${
-                  online ? "bg-triage-green-bg text-triage-green" : "bg-surface text-triage-amber"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm ${
+                  online
+                    ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white"
+                    : "bg-gradient-to-br from-amber-500 to-orange-500 text-white"
                 }`}
               >
                 {online ? <CheckIcon className="h-5 w-5" /> : <SyncIcon className="h-5 w-5" />}
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-semibold text-ink">{strip.title}</h2>
-                <p className="mt-0.5 text-xs text-ink-subtle">{strip.detail}</p>
+                <h2 className="text-sm font-bold text-slate-900">{strip.title}</h2>
+                <p className="mt-0.5 text-xs text-slate-600">{strip.detail}</p>
                 {message ? (
-                  <output className="mt-1 block text-xs text-ink-muted">{message}</output>
+                  <output className="mt-1 block text-xs font-semibold text-teal-800">
+                    {message}
+                  </output>
                 ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {user?.employeeId ? (
-                  <span className="badge badge-neutral tnum">{user.employeeId}</span>
+                  <span className="badge badge-neutral tnum bg-white">{user.employeeId}</span>
                 ) : null}
                 {lastSync ? (
                   <span className={online ? "badge badge-green" : "badge badge-amber"}>
@@ -214,8 +240,8 @@ export default function FieldHome() {
                   </button>
                 ) : null}
               </div>
-            </PanelBody>
-          </Panel>
+            </div>
+          </div>
         )}
       </section>
     </div>

@@ -199,12 +199,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>((props, ref)
         ref={ref}
         type="checkbox"
         id={id}
-        className={`mt-0.5 h-4 w-4 rounded-sm border-line-strong text-primary focus:ring-primary-ring ${(props.className ?? "") as string}`}
+        className={`mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 ${(props.className ?? "") as string}`}
         {...rest}
       />
       <div className="flex flex-col">
-        <span className="text-sm font-medium text-gray-900">{label}</span>
-        {hint && <span className="text-xs text-gray-500">{hint}</span>}
+        <span className="text-sm font-semibold text-slate-900">{label}</span>
+        {hint && <span className="text-xs text-slate-500">{hint}</span>}
       </div>
     </label>
   );

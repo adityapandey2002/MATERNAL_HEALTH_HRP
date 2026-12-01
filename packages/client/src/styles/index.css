@@ -5,12 +5,12 @@
 @tailwind utilities;
 
 /*
- * Design contract — Clinical Public Health System
- * ------------------------------------------------
- * Institutional teal for interaction, slate for structure, and triage colours
- * used only for clinical risk. Depth comes from 1px borders and tonal surfaces,
- * never from ambient shadows, because soft shadows disappear on low-brightness
- * field devices. Radii stay at 4px for controls and 8px for panels.
+ * Design contract — Matru Suraksha
+ * --------------------------------
+ * Deep clinical teal gradients (#095751 → #0d7a73 → #044c48) for hero surfaces
+ * and primary actions, crisp white rounded-2xl cards with subtle shadows and
+ * accent borders on a soft slate canvas, and triage colours reserved strictly
+ * for clinical risk and status.
  */
 
 @layer base {
@@ -70,46 +70,50 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded border border-transparent px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-xl border border-transparent px-4 text-sm font-bold transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
   }
 
   @media (min-width: 1024px) {
     .btn {
-      min-height: 36px;
+      min-height: 38px;
     }
   }
 
   .btn-primary {
-    @apply bg-primary text-white hover:bg-primary-dark;
+    @apply bg-gradient-to-r from-[#0d7a73] via-[#095751] to-[#044c48] text-white shadow-md shadow-teal-950/15 hover:brightness-105;
   }
 
   .btn-secondary,
   .btn-outline {
-    @apply border-line bg-surface text-ink-muted hover:bg-canvas hover:text-ink;
+    @apply border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900;
   }
 
   .btn-danger {
-    @apply bg-triage-red-solid text-white hover:bg-triage-red;
+    @apply bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-sm shadow-red-900/15 hover:brightness-105;
   }
 
   .btn-warning {
-    @apply bg-triage-amber-solid text-white hover:bg-triage-amber;
+    @apply bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm hover:brightness-105;
   }
 
   .btn-success {
-    @apply bg-triage-green-solid text-white hover:bg-triage-green;
+    @apply bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm hover:brightness-105;
   }
 
   .btn-ghost {
-    @apply text-ink-muted hover:bg-canvas hover:text-ink;
+    @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+  }
+
+  .btn-xs {
+    @apply min-h-[30px] rounded-lg px-2.5 text-xs;
   }
 
   .btn-sm {
-    @apply min-h-control px-3 text-xs;
+    @apply min-h-control rounded-xl px-3 text-xs;
   }
 
   .btn-lg {
-    @apply min-h-touch-lg px-5 text-base;
+    @apply min-h-touch-lg rounded-2xl px-5 text-base shadow-lg shadow-teal-950/15;
   }
 
   .btn-block {
@@ -117,29 +121,29 @@
   }
 
   .input {
-    @apply block w-full rounded border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-ring/70 disabled:bg-canvas disabled:text-ink-subtle;
+    @apply block w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 disabled:bg-slate-100 disabled:text-slate-400;
   }
 
   .input-error {
-    @apply border-triage-red-solid focus:border-triage-red-solid focus:ring-triage-red-line;
+    @apply border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20;
   }
 
   .label {
-    @apply block text-xs font-semibold uppercase tracking-wide text-ink-muted;
+    @apply block text-xs font-bold tracking-wide text-slate-700;
   }
 
   .error-text {
-    @apply mt-1 text-xs font-medium text-triage-red;
+    @apply mt-1 text-xs font-medium text-red-600;
   }
 
   .panel,
   .card {
-    @apply rounded-lg border border-line bg-surface;
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm;
   }
 
   .panel-header,
   .card-header {
-    @apply flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-3 sm:px-5;
+    @apply flex flex-wrap items-center justify-between gap-3 rounded-t-2xl border-b border-slate-100 bg-slate-50/60 px-4 py-3.5 sm:px-5;
   }
 
   .panel-body,
@@ -149,31 +153,40 @@
 
   .panel-footer,
   .card-footer {
-    @apply border-t border-line-soft bg-canvas px-4 py-3 sm:px-5;
+    @apply rounded-b-2xl border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-5;
   }
 
   .badge {
-    @apply inline-flex items-center gap-1 rounded border px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide;
+    @apply inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-bold tracking-wide;
   }
 
   .badge-red {
-    @apply border-triage-red-line bg-triage-red-bg text-triage-red;
+    @apply border-rose-200 bg-rose-50 text-rose-700;
   }
 
   .badge-amber {
-    @apply border-triage-amber-line bg-triage-amber-bg text-triage-amber;
+    @apply border-amber-200 bg-amber-50 text-amber-800;
   }
 
   .badge-green {
-    @apply border-triage-green-line bg-triage-green-bg text-triage-green;
+    @apply border-emerald-200 bg-emerald-50 text-emerald-800;
   }
 
-  .badge-gray {
-    @apply border-line bg-canvas text-ink-muted;
+  .badge-gray,
+  .badge-neutral {
+    @apply border-slate-200 bg-slate-100 text-slate-700;
   }
 
   .badge-info {
-    @apply border-info-line bg-info-bg text-info;
+    @apply border-sky-200 bg-sky-50 text-sky-800;
+  }
+
+  .badge-teal {
+    @apply border-teal-200 bg-teal-50 text-teal-800;
+  }
+
+  .badge-purple {
+    @apply border-purple-200 bg-purple-50 text-purple-800;
   }
 
   .table-container {
@@ -185,11 +198,11 @@
   }
 
   .table th {
-    @apply whitespace-nowrap border-b border-line bg-canvas px-3 py-2.5 text-left text-2xs font-semibold uppercase tracking-wider text-ink-subtle;
+    @apply whitespace-nowrap border-b border-slate-200/80 bg-slate-50/90 px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500;
   }
 
   .table td {
-    @apply border-b border-line-soft px-3 py-3 align-middle text-ink;
+    @apply border-b border-slate-100 px-4 py-3.5 align-middle text-slate-900;
   }
 
   .table tbody tr:last-child td {
@@ -197,19 +210,19 @@
   }
 
   .table tbody tr:hover {
-    @apply bg-canvas;
+    @apply bg-teal-50/30;
   }
 
   .field-row {
-    @apply flex items-baseline justify-between gap-4 border-b border-line-soft py-2 last:border-b-0;
+    @apply flex items-baseline justify-between gap-4 border-b border-slate-100 py-2.5 last:border-b-0;
   }
 
   .field-row dt {
-    @apply text-xs font-medium text-ink-subtle;
+    @apply text-xs font-semibold text-slate-500;
   }
 
   .field-row dd {
-    @apply text-right text-sm font-medium text-ink;
+    @apply text-right text-sm font-semibold text-slate-900;
   }
 }
 

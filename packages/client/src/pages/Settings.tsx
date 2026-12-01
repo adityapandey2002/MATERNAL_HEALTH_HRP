@@ -78,13 +78,13 @@ function describeSyncState({
     return {
       title: "Some changes need your review",
       detail:
-        "The server kept a newer version of these records. Your copy is still on this device â€” open the patient, check the details, and re-enter anything that is still missing.",
+        "The server kept a newer version of these records. Your copy is still on this device — open the patient, check the details, and re-enter anything that is still missing.",
       tone: "red",
     };
   }
   if (!online) {
     return {
-      title: "Offline â€” records are saved on this device",
+      title: "Offline — records are saved on this device",
       detail:
         pendingChanges > 0
           ? `${pluralChanges(pendingChanges)} will be sent automatically when the connection returns.`
@@ -144,7 +144,7 @@ export default function SettingsPage() {
       lastError: sync?.lastError ?? null,
     });
     setDiagnosticsMessage(
-      "Copied. Paste it into the support ticket â€” no patient data is included."
+      "Copied. Paste it into the support ticket — no patient data is included."
     );
     // Keep the text around for environments without a clipboard API.
     try {
@@ -216,13 +216,15 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => setActiveTab(tab.id)}
                           aria-pressed={selected}
-                          className={`flex min-h-touch w-full items-center gap-2.5 rounded px-3 text-sm font-medium transition-colors ${
+                          className={`flex min-h-touch w-full items-center gap-2.5 rounded-xl px-3 text-sm font-semibold transition-all ${
                             selected
-                              ? "bg-primary text-white"
-                              : "text-ink-muted hover:bg-canvas hover:text-ink"
+                              ? "bg-gradient-to-r from-[#0d7a73] to-[#095751] text-white shadow-sm shadow-teal-900/15"
+                              : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                           }`}
                         >
-                          <tab.icon className={`h-4 w-4 ${selected ? "" : "text-ink-subtle"}`} />
+                          <tab.icon
+                            className={`h-4 w-4 ${selected ? "text-white" : "text-slate-400"}`}
+                          />
                           {tab.label}
                         </button>
                       </li>
@@ -242,19 +244,19 @@ export default function SettingsPage() {
                 <div className="flex items-center gap-4">
                   <span
                     aria-hidden="true"
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-white"
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#095751] via-[#0d7a73] to-[#044c48] text-lg font-bold text-white shadow-md shadow-teal-900/15"
                   >
                     {initialsFor(user?.name)}
                   </span>
                   <div className="min-w-0">
-                    <h2 className="truncate text-base font-semibold text-ink">
+                    <h2 className="truncate text-base font-bold text-slate-900">
                       {user?.name ?? "Health Worker"}
                     </h2>
-                    <p className="text-sm text-ink-subtle">
+                    <p className="text-sm font-medium text-teal-800">
                       {user ? ROLE_LABEL[user.role] : "Field worker"}
                     </p>
-                    <p className="mt-0.5 text-xs text-ink-subtle">
-                      Employee ID: {user?.employeeId ?? "â€”"}
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Employee ID: {user?.employeeId ?? "—"}
                     </p>
                   </div>
                 </div>
@@ -297,24 +299,24 @@ export default function SettingsPage() {
                 <div
                   className={
                     syncState.tone === "red"
-                      ? "rounded border border-triage-red-line bg-triage-red-bg px-4 py-3"
+                      ? "rounded-2xl border border-rose-200 border-l-[5px] border-l-red-600 bg-gradient-to-r from-rose-50 to-red-50/70 px-4 py-3.5"
                       : syncState.tone === "amber"
-                        ? "rounded border border-triage-amber-line bg-triage-amber-bg px-4 py-3"
-                        : "rounded border border-triage-green-line bg-triage-green-bg px-4 py-3"
+                        ? "rounded-2xl border border-amber-200 border-l-[5px] border-l-amber-500 bg-gradient-to-r from-amber-50 to-orange-50/70 px-4 py-3.5"
+                        : "rounded-2xl border border-emerald-200 border-l-[5px] border-l-emerald-500 bg-gradient-to-r from-emerald-50 to-teal-50/70 px-4 py-3.5"
                   }
                 >
                   <h3
                     className={
                       syncState.tone === "red"
-                        ? "text-sm font-semibold text-triage-red"
+                        ? "text-sm font-bold text-rose-900"
                         : syncState.tone === "amber"
-                          ? "text-sm font-semibold text-triage-amber"
-                          : "text-sm font-semibold text-triage-green"
+                          ? "text-sm font-bold text-amber-900"
+                          : "text-sm font-bold text-emerald-900"
                     }
                   >
                     {syncState.title}
                   </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">{syncState.detail}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">{syncState.detail}</p>
                 </div>
 
                 <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -354,7 +356,7 @@ export default function SettingsPage() {
                         aria-hidden="true"
                         className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
                       />
-                      Sendingâ€¦
+                      Sending…
                     </>
                   ) : (
                     <>
@@ -365,14 +367,14 @@ export default function SettingsPage() {
                 </button>
 
                 {syncMessage ? (
-                  <output className="flex items-center justify-center gap-1.5 text-sm text-triage-green">
+                  <output className="flex items-center justify-center gap-1.5 text-sm font-semibold text-emerald-700">
                     <CheckIcon className="h-4 w-4" />
                     {syncMessage}
                   </output>
                 ) : null}
 
                 {sync?.lastError ? (
-                  <p className="rounded border border-line bg-canvas px-3 py-2 text-xs leading-relaxed text-ink-muted">
+                  <p className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
                     Last attempt could not reach the server. Nothing was lost: those records stay on
                     this device and are retried automatically.
                   </p>
@@ -388,23 +390,23 @@ export default function SettingsPage() {
                 description="Saved on this device only"
               />
               <PanelBody>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {NOTIFICATION_PREFS.map((pref) => (
                     <label
                       key={pref.id}
                       htmlFor={`pref-${pref.id}`}
-                      className="flex min-h-touch cursor-pointer items-center justify-between gap-4 rounded border border-line px-3 py-2.5 hover:bg-canvas"
+                      className="flex min-h-touch cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-3 transition-colors hover:bg-white"
                     >
                       <span>
-                        <span className="block text-sm font-medium text-ink">{pref.label}</span>
-                        <span className="block text-xs text-ink-subtle">{pref.description}</span>
+                        <span className="block text-sm font-bold text-slate-900">{pref.label}</span>
+                        <span className="block text-xs text-slate-500">{pref.description}</span>
                       </span>
                       <input
                         id={`pref-${pref.id}`}
                         type="checkbox"
                         checked={prefs[pref.id]}
                         onChange={(e) => togglePref(pref.id, e.target.checked)}
-                        className="h-5 w-5 shrink-0 rounded-sm border-line-strong text-primary focus:ring-primary-ring"
+                        className="h-5 w-5 shrink-0 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
                       />
                     </label>
                   ))}
@@ -417,12 +419,12 @@ export default function SettingsPage() {
             <Panel>
               <PanelHeader title="About" description="Build and platform information" />
               <PanelBody className="space-y-5">
-                <div className="flex items-center gap-4 rounded border border-line-soft bg-canvas p-4">
+                <div className="flex items-center gap-4 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50 p-4">
                   <BrandMark size={44} variant="full" title={null} />
                   <div>
-                    <h2 className="text-sm font-semibold text-ink">Matru Suraksha</h2>
-                    <p className="text-xs text-ink-subtle">
-                      High-risk pregnancy care Â· Araria Â· Version {APP_VERSION}
+                    <h2 className="text-sm font-bold text-teal-950">Matru Suraksha</h2>
+                    <p className="text-xs font-medium text-teal-800">
+                      High-risk pregnancy care · Araria · Version {APP_VERSION}
                     </p>
                   </div>
                 </div>

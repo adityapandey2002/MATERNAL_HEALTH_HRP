@@ -356,13 +356,13 @@ function FieldDashboard({
               >
                 <span
                   aria-hidden="true"
-                  className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-canvas text-xs font-bold text-ink-muted sm:flex"
+                  className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-teal-200/70 bg-gradient-to-br from-teal-50 to-emerald-50 text-xs font-bold text-teal-800 sm:flex"
                 >
                   {patient.name.charAt(0).toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{patient.name}</p>
-                  <p className="tnum truncate text-2xs text-ink-subtle">
+                  <p className="truncate text-sm font-bold text-slate-900">{patient.name}</p>
+                  <p className="tnum truncate text-xs text-slate-500">
                     {gaLabel(patient)} · ANC {visitNumber}
                     {status === "OVERDUE" ? " · overdue" : ""}
                   </p>
@@ -383,21 +383,19 @@ function FieldDashboard({
 
       <Link
         to="/follow-ups"
-        className="panel flex items-center gap-3 p-3 transition-colors hover:bg-canvas sm:p-4"
+        className="flex items-center gap-3 rounded-2xl border border-slate-100 border-l-[5px] border-l-teal-600 bg-white p-3.5 shadow-sm transition-all hover:shadow-md sm:p-4"
       >
         <span
           aria-hidden="true"
-          className="flex h-9 w-9 items-center justify-center rounded bg-primary-light text-primary-dark"
+          className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0d7a73] to-[#044c48] text-white shadow-sm"
         >
           <ClipboardIcon className="h-4 w-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-ink">Review all follow-ups</span>
-          <span className="block text-2xs text-ink-subtle">
-            Every ANC contact that needs action
-          </span>
+          <span className="block text-sm font-bold text-slate-900">Review all follow-ups</span>
+          <span className="block text-xs text-slate-500">Every ANC contact that needs action</span>
         </span>
-        <ArrowRightIcon className="h-4 w-4 text-ink-subtle" />
+        <ArrowRightIcon className="h-4 w-4 text-slate-400" />
       </Link>
     </div>
   );
@@ -407,39 +405,39 @@ function UrgentPatientCard({ patient, visit }: { patient: Patient; visit: Visit 
   const phone = patient.phone?.replace(/\s+/g, "");
 
   return (
-    <article className="relative overflow-hidden rounded border border-line bg-surface">
+    <article className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-shadow hover:shadow-md">
       <RiskStripe level={patient.riskLevel} />
-      <div className="py-3 pl-4 pr-3">
+      <div className="py-3.5 pl-4 pr-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-ink">{patient.name}</p>
-            <p className="tnum truncate text-2xs text-ink-subtle">
+            <p className="truncate text-sm font-bold text-slate-900">{patient.name}</p>
+            <p className="tnum truncate text-xs text-slate-500">
               {gaLabel(patient)} · {patient.age} yrs · G{patient.gravida}P{patient.para}
             </p>
           </div>
           <RiskBadge level={patient.riskLevel} size="sm" />
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded bg-canvas px-2.5 py-1.5 text-xs">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
           <span className="inline-flex items-center gap-1">
-            <ActivityIcon className="h-3.5 w-3.5 text-ink-subtle" />
-            <span className="text-ink-subtle">BP</span>
-            <span className={`tnum font-semibold ${toneTextClass(bpTone(visit))}`}>
+            <ActivityIcon className="h-3.5 w-3.5 text-slate-400" />
+            <span className="text-slate-500">BP</span>
+            <span className={`tnum font-bold ${toneTextClass(bpTone(visit))}`}>
               {formatBp(visit)}
             </span>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="text-ink-subtle">Hb</span>
-            <span className={`tnum font-semibold ${toneTextClass(hbTone(visit?.hb))}`}>
+            <span className="text-slate-500">Hb</span>
+            <span className={`tnum font-bold ${toneTextClass(hbTone(visit?.hb))}`}>
               {formatHb(visit)}
             </span>
           </span>
-          <span className="min-w-0 truncate text-2xs font-medium text-triage-red">
+          <span className="min-w-0 truncate text-xs font-semibold text-rose-700">
             {getHrpReasonLabel(patient.hrpReason)}
           </span>
         </div>
 
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {phone ? (
             <a href={`tel:${phone}`} className="btn btn-secondary btn-sm">
               <PhoneIcon className="h-3.5 w-3.5" />
@@ -493,27 +491,31 @@ function HrpCycleSection() {
         }
       />
       <dl className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-4 sm:p-4">
-        <div className="rounded border border-line-soft bg-canvas px-3 py-2">
-          <dt className="text-2xs font-medium text-ink-subtle">Field pending</dt>
-          <dd className="tnum text-lg font-semibold text-ink">{fieldPending}</dd>
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2.5">
+          <dt className="text-[11px] font-bold text-amber-900">Field pending</dt>
+          <dd className="tnum text-lg font-extrabold text-amber-950">{fieldPending}</dd>
         </div>
-        <div className="rounded border border-line-soft bg-canvas px-3 py-2">
-          <dt className="text-2xs font-medium text-ink-subtle">Awaiting block review</dt>
-          <dd className="tnum text-lg font-semibold text-ink">{summary.awaitingBlockReview}</dd>
+        <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3 py-2.5">
+          <dt className="text-[11px] font-bold text-indigo-900">Awaiting block review</dt>
+          <dd className="tnum text-lg font-extrabold text-indigo-950">
+            {summary.awaitingBlockReview}
+          </dd>
         </div>
-        <div className="rounded border border-line-soft bg-canvas px-3 py-2">
-          <dt className="text-2xs font-medium text-ink-subtle">Escalated</dt>
+        <div className="rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2.5">
+          <dt className="text-[11px] font-bold text-rose-900">Escalated</dt>
           <dd
-            className={`tnum text-lg font-semibold ${
-              summary.escalated > 0 ? "text-triage-red" : "text-triage-green"
+            className={`tnum text-lg font-extrabold ${
+              summary.escalated > 0 ? "text-rose-700" : "text-emerald-700"
             }`}
           >
             {summary.escalated}
           </dd>
         </div>
-        <div className="rounded border border-line-soft bg-canvas px-3 py-2">
-          <dt className="text-2xs font-medium text-ink-subtle">Compliance</dt>
-          <dd className="tnum text-lg font-semibold text-ink">{summary.complianceRate}%</dd>
+        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2.5">
+          <dt className="text-[11px] font-bold text-emerald-900">Compliance</dt>
+          <dd className="tnum text-lg font-extrabold text-emerald-800">
+            {summary.complianceRate}%
+          </dd>
         </div>
       </dl>
     </Panel>

@@ -4,10 +4,19 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalFollowUp, LocalPatient } from "../lib/db/local-db";
 import { db } from "../lib/db/local-db";
-import { clearAllLocalData, opRepo } from "../lib/db/repositories";
+import { clearAllLocalData, opRepo, visitRepo } from "../lib/db/repositories";
 import FollowUpsPage from "./FollowUps";
 
 vi.mock("../lib/api", () => ({
+  ApiError: class ApiError extends Error {
+    constructor(
+      public status: number,
+      public data: unknown,
+      message: string
+    ) {
+      super(message);
+    }
+  },
   api: {
     auth: { me: vi.fn() },
     hrp: {
@@ -18,7 +27,8 @@ vi.mock("../lib/api", () => ({
       },
       patients: { list: vi.fn() },
     },
-    patients: { list: vi.fn() },
+    patients: { list: vi.fn(), get: vi.fn() },
+    visits: { byPatient: vi.fn() },
     sync: {
       pull: vi.fn().mockRejectedValue(new Error("offline in test")),
       push: vi.fn(),
@@ -100,6 +110,7 @@ const createWrapper = () => {
 describe("FollowUpsPage", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
+    vi.mocked(localStorage.getItem).mockReset();
     // Clear tables instead of closing the database: a live query from the
     // previous test may still be settling, and closing under it raises an
     // unhandled DatabaseClosedError.
@@ -173,5 +184,152 @@ describe("FollowUpsPage", () => {
     render(<FollowUpsPage />, { wrapper: createWrapper() });
 
     expect(await screen.findByText("No follow-up list assigned yet")).toBeInTheDocument();
+  });
+
+  it("updates Dexie and pulls the next cycle on online save", async () => {
+    const { api } = await import("../lib/api");
+    vi.mocked(localStorage.getItem).mockImplementation((key: string) =>
+      key === "accessToken" ? "token-1" : null
+    );
+    await db.patients.put(makePatient({ name: "Online Woman", lmp: "2026-06-01T00:00:00.000Z" }));
+    const followUp = makeFollowUp();
+    await db.followUps.put(followUp);
+
+    const nextDue = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
+    vi.mocked(api.patients.get).mockResolvedValue({
+      id: PATIENT_ID,
+      abhaId: null,
+      facilityId: "22222222-2222-4222-8222-222222222222",
+      registeredBy: ANM_ID,
+      anmName: "Asha Ben",
+      name: "Online Woman",
+      age: 24,
+      phone: "9876543210",
+      address: "Shivrajpur",
+      hrpReason: "HYPERTENSION",
+      hrpComplication: "PIH",
+      ashaName: null,
+      ashaPhone: null,
+      referred: false,
+      isHrp: true,
+      followUpTrack: "FIELD_15_DAY",
+      followUpScheduledDate: new Date(),
+      followUpStatus: "PENDING",
+      lmp: new Date("2026-06-01T00:00:00.000Z"),
+      edd: new Date("2027-03-08T00:00:00.000Z"),
+      gravida: 1,
+      para: 0,
+      abortions: 0,
+      riskFactors: [],
+      riskLevel: "AMBER",
+      riskScore: 40,
+      isHighRisk: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    vi.mocked(api.visits.byPatient).mockResolvedValue([]);
+    vi.mocked(api.sync.pull)
+      .mockResolvedValueOnce({
+        patients: [],
+        visits: [],
+        referrals: [],
+        followUps: [],
+        serverTimestamp: new Date(),
+      })
+      .mockResolvedValueOnce({
+        patients: [],
+        visits: [],
+        referrals: [],
+        followUps: [
+          {
+            ...followUp,
+            status: "COMPLETE",
+            completedAt: new Date().toISOString(),
+          },
+          {
+            ...followUp,
+            id: "88888888-8888-4888-8888-888888888888",
+            status: "PENDING",
+            scheduledDate: nextDue,
+          },
+        ],
+        serverTimestamp: new Date(),
+      });
+    vi.mocked(api.hrp.followUps.recordVisit).mockResolvedValueOnce({
+      visit: {
+        id: "77777777-7777-4777-8777-777777777777",
+        patientId: PATIENT_ID,
+        facilityId: "22222222-2222-4222-8222-222222222222",
+        conductedBy: ANM_ID,
+        visitNumber: 1,
+        gestationalWeeks: 26,
+        visitDate: new Date(),
+        bpSystolic: null,
+        bpDiastolic: null,
+        hb: null,
+        weight: null,
+        fundalHeight: null,
+        fetalHeartRate: null,
+        dangerSigns: [],
+        ifaGiven: true,
+        calciumGiven: true,
+        albendazoleGiven: false,
+        fcmAdministered: false,
+        referred: false,
+        referralFacilityType: null,
+        referralReason: null,
+        referralFacilityId: null,
+        notes: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      followUpId: followUp.id,
+    });
+
+    render(<FollowUpsPage />, { wrapper: createWrapper() });
+
+    fireEvent.click(await screen.findByRole("button", { name: /Mark complete for Online Woman/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Save & Complete Follow-up/i }));
+
+    expect(
+      await screen.findByText(/Follow-up visit recorded\. The next 15-day check-up is scheduled\./)
+    ).toBeInTheDocument();
+
+    expect(vi.mocked(api.hrp.followUps.recordVisit)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        patientId: PATIENT_ID,
+        followUpId: followUp.id,
+      })
+    );
+    expect(await visitRepo.byPatient(PATIENT_ID)).toHaveLength(1);
+    expect((await db.followUps.get(followUp.id))?.status).toBe("COMPLETE");
+    expect((await db.followUps.get("88888888-8888-4888-8888-888888888888"))?.status).toBe(
+      "PENDING"
+    );
+    expect(await screen.findByText(/Completed .* · next due/)).toBeInTheDocument();
+  });
+
+  it("surfaces server validation errors instead of silently queuing offline", async () => {
+    const { ApiError, api } = await import("../lib/api");
+    await db.patients.put(makePatient({ name: "Error Woman" }));
+    const followUp = makeFollowUp();
+    await db.followUps.put(followUp);
+
+    vi.mocked(api.hrp.followUps.recordVisit).mockRejectedValueOnce(
+      new ApiError(400, null, "Bad request")
+    );
+
+    render(<FollowUpsPage />, { wrapper: createWrapper() });
+
+    fireEvent.click(await screen.findByRole("button", { name: /Mark complete for Error Woman/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Save & Complete Follow-up/i }));
+
+    expect(
+      await screen.findByText(
+        /Could not save the visit record\. Please check the values and retry\./
+      )
+    ).toBeInTheDocument();
+    expect(await opRepo.count()).toBe(0);
+    expect((await db.followUps.get(followUp.id))?.status).toBe("PENDING");
   });
 });

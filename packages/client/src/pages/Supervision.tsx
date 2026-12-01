@@ -95,8 +95,8 @@ export default function SupervisionPage() {
           icon={<CheckIcon className="h-4 w-4" />}
         />
         <div className="col-span-2 lg:col-span-1">
-          <div className="panel h-full p-3 sm:p-4">
-            <p className="text-xs font-medium text-ink-subtle">Acknowledgement state</p>
+          <div className="h-full rounded-2xl border border-slate-100 border-l-[5px] border-l-indigo-500 bg-white p-3.5 shadow-sm sm:p-4">
+            <p className="text-xs font-bold text-slate-600">Acknowledgement state</p>
             <SegmentedControl
               className="mt-2"
               label="Filter by acknowledgement state"

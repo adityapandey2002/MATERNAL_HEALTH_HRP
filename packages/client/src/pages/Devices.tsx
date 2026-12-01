@@ -50,7 +50,7 @@ export default function DevicesPage() {
 
       {error ? (
         <p
-          className="rounded border border-triage-red-line bg-triage-red-bg px-3 py-2 text-sm text-triage-red"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 shadow-sm"
           role="alert"
         >
           {error.message || "Could not revoke that device. Try again."}
@@ -119,9 +119,9 @@ export default function DevicesPage() {
         ) : null}
       </Panel>
 
-      <div className="flex items-start gap-2 rounded border border-info-line bg-info-bg px-4 py-3">
-        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-info" />
-        <p className="text-xs leading-relaxed text-ink-muted">
+      <div className="flex items-start gap-2.5 rounded-2xl border border-sky-200/90 bg-gradient-to-r from-sky-50 via-cyan-50 to-blue-50 px-4 py-3.5 shadow-sm">
+        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
+        <p className="text-xs leading-relaxed text-slate-700">
           Revoking stops the device from syncing and makes the app erase its local patients on the
           next request. Records already sent to the server are kept. If the phone is offline, it
           erases as soon as it reconnects.

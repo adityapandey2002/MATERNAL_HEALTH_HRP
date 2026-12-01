@@ -329,10 +329,10 @@ export default function PatientDetailPage() {
             <div className="space-y-4">
               <PatientDetailsCard patient={p} />
               {canWrite ? (
-                <Panel className="bg-primary-light">
-                  <PanelBody className="space-y-2">
-                    <h2 className="text-sm font-semibold text-primary-dark">Next action</h2>
-                    <p className="text-xs leading-relaxed text-ink-muted">
+                <div className="rounded-2xl border border-teal-200/80 border-l-[5px] border-l-teal-600 bg-gradient-to-br from-teal-50 via-cyan-50 to-emerald-50/70 p-4 shadow-sm sm:p-5">
+                  <div className="space-y-2.5">
+                    <h2 className="text-sm font-bold text-teal-950">Next action</h2>
+                    <p className="text-xs leading-relaxed text-slate-600">
                       Record the next ANC contact to update this woman's vitals and recompute her
                       triage level.
                     </p>
@@ -340,8 +340,8 @@ export default function PatientDetailPage() {
                       <ClipboardIcon className="h-3.5 w-3.5" />
                       Record ANC visit
                     </Link>
-                  </PanelBody>
-                </Panel>
+                  </div>
+                </div>
               ) : null}
             </div>
           </div>
@@ -639,29 +639,37 @@ function VisitHistory({ visits }: { visits: Visit[] }) {
                 <p className="tnum text-2xs text-ink-subtle">GA {visit.gestationalWeeks} weeks</p>
               </div>
 
-              <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="rounded bg-canvas px-2.5 py-1.5">
-                  <dt className="text-2xs uppercase tracking-wide text-ink-subtle">BP</dt>
-                  <dd className={`tnum text-sm font-semibold ${toneTextClass(bpTone(visit))}`}>
+              <dl className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    BP
+                  </dt>
+                  <dd className={`tnum text-sm font-bold ${toneTextClass(bpTone(visit))}`}>
                     {formatBp(visit)}
                   </dd>
                 </div>
-                <div className="rounded bg-canvas px-2.5 py-1.5">
-                  <dt className="text-2xs uppercase tracking-wide text-ink-subtle">Hb</dt>
-                  <dd className={`tnum text-sm font-semibold ${toneTextClass(hbTone(visit.hb))}`}>
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    Hb
+                  </dt>
+                  <dd className={`tnum text-sm font-bold ${toneTextClass(hbTone(visit.hb))}`}>
                     {formatHb(visit)}
                   </dd>
                 </div>
-                <div className="rounded bg-canvas px-2.5 py-1.5">
-                  <dt className="text-2xs uppercase tracking-wide text-ink-subtle">Weight</dt>
-                  <dd className="tnum text-sm font-semibold text-ink">
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    Weight
+                  </dt>
+                  <dd className="tnum text-sm font-bold text-slate-900">
                     {visit.weight ?? "—"}
                     {visit.weight ? <span className="ml-0.5 text-2xs font-normal">kg</span> : null}
                   </dd>
                 </div>
-                <div className="rounded bg-canvas px-2.5 py-1.5">
-                  <dt className="text-2xs uppercase tracking-wide text-ink-subtle">Fetal HR</dt>
-                  <dd className="tnum text-sm font-semibold text-ink">
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    Fetal HR
+                  </dt>
+                  <dd className="tnum text-sm font-bold text-slate-900">
                     {visit.fetalHeartRate ?? "—"}
                     {visit.fetalHeartRate ? (
                       <span className="ml-0.5 text-2xs font-normal">bpm</span>
@@ -780,7 +788,7 @@ function FollowUpPlanCard({ plan }: { plan: FollowUpItem[] }) {
             {plan.map((item) => (
               <li
                 key={item.visitNumber}
-                className="flex flex-col gap-2 rounded border border-line px-3 py-2 sm:flex-row sm:items-center sm:gap-4"
+                className="flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-slate-50/50 px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-4"
               >
                 <span className={`badge ${FOLLOW_UP_BADGE[item.status]} shrink-0`}>
                   {FOLLOW_UP_LABEL[item.status]}

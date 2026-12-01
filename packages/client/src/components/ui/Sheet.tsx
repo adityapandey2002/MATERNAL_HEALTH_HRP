@@ -84,15 +84,18 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
         event.preventDefault();
         onClose();
       }}
-      className="fixed inset-0 z-50 m-0 mt-auto h-fit max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-xl border-x border-t border-line bg-surface p-0 text-ink shadow-overlay open:flex"
+      className="fixed inset-0 z-50 m-0 mt-auto h-fit max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border-x border-t border-slate-200 bg-white p-0 text-slate-900 shadow-2xl open:flex"
     >
-      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line-soft bg-surface px-4 py-3">
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-teal-900/10 bg-gradient-to-r from-[#095751] via-[#0d7a73] to-[#044c48] px-5 py-4 text-white">
         <div className="min-w-0">
-          <h2 id="sheet-title" className="text-base font-semibold text-ink">
+          <h2 id="sheet-title" className="text-base font-bold text-white">
             {title}
           </h2>
           {description ? (
-            <p id="sheet-description" className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+            <p
+              id="sheet-description"
+              className="mt-0.5 text-xs leading-relaxed text-emerald-100/90"
+            >
               {description}
             </p>
           ) : null}
@@ -100,19 +103,19 @@ export function Sheet({ open, onClose, title, description, footer, children }: S
         <button
           type="button"
           onClick={onClose}
-          className="btn btn-ghost -mr-1 min-h-touch min-w-touch px-2"
+          className="-mr-1 flex min-h-touch min-w-touch items-center justify-center rounded-xl bg-white/15 px-2 text-white backdrop-blur-md transition-colors hover:bg-white/25"
           aria-label="Close menu"
         >
           <XIcon className="h-5 w-5" />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-surface px-2 py-2">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto bg-white px-3 py-3">{children}</div>
       {footer ? (
-        <div className="shrink-0 border-t border-line-soft bg-canvas px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-2xs text-ink-subtle">
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 text-[11px] font-medium text-slate-500">
           {footer}
         </div>
       ) : (
-        <div aria-hidden="true" className="h-[env(safe-area-inset-bottom)] shrink-0 bg-surface" />
+        <div aria-hidden="true" className="h-[env(safe-area-inset-bottom)] shrink-0 bg-white" />
       )}
     </dialog>
   );

@@ -110,24 +110,26 @@ export default function Layout() {
         Skip to content
       </a>
 
-      <aside className="hidden border-r border-line bg-surface lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-60 lg:flex-col">
-        <div className="flex h-16 shrink-0 items-center border-b border-line px-4">
+      <aside className="hidden border-r border-slate-200/80 bg-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-60 lg:flex-col">
+        <div className="flex h-16 shrink-0 items-center border-b border-slate-100 px-4">
           <BrandLockup />
         </div>
 
         <div className="shrink-0 px-3 py-3">
           <div
-            className={`flex items-center gap-2 rounded border px-3 py-2 ${
-              online ? "border-line-soft bg-canvas" : "border-triage-amber-line bg-triage-amber-bg"
+            className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
+              online
+                ? "border-teal-100 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50 text-teal-900"
+                : "border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50 text-amber-950"
             }`}
           >
             <span
               aria-hidden="true"
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                online ? "bg-triage-green-solid" : "bg-triage-amber-solid"
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                online ? "animate-pulse bg-emerald-500" : "bg-amber-500"
               }`}
             />
-            <p className="truncate text-2xs font-semibold uppercase tracking-wide text-ink-subtle">
+            <p className="truncate text-[11px] font-bold uppercase tracking-wide">
               {online
                 ? "Field sync · normal"
                 : isFieldRole(role)
@@ -140,10 +142,10 @@ export default function Layout() {
         <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 pb-4">
           {grouped.map((group) => (
             <div key={group.section}>
-              <p className="px-2 pb-1 pt-3 text-2xs font-semibold uppercase tracking-wider text-ink-subtle">
+              <p className="px-2.5 pb-1.5 pt-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 {group.section}
               </p>
-              <ul className="space-y-0.5">
+              <ul className="space-y-1">
                 {group.items.map((item) => (
                   <li key={`${item.section}-${item.path}-${item.label}`}>
                     <SidebarLink item={item} pathname={location.pathname} />
@@ -154,32 +156,32 @@ export default function Layout() {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-line p-3">
-          <div className="mb-2 rounded border border-primary/15 bg-primary-light px-3 py-2">
-            <p className="text-2xs font-semibold uppercase tracking-wide text-primary-dark">
+        <div className="shrink-0 border-t border-slate-100 p-3">
+          <div className="mb-2.5 rounded-2xl border border-teal-200/70 bg-gradient-to-br from-teal-50 to-emerald-50/70 px-3 py-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-teal-800">
               Assigned facility
             </p>
-            <p className="truncate text-sm font-medium text-ink">
+            <p className="truncate text-sm font-bold text-slate-900">
               {facilityName ?? "Araria district"}
             </p>
           </div>
           <div className="flex items-center gap-2.5 px-1">
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-2xs font-bold text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0d7a73] to-[#044c48] text-xs font-bold text-white shadow-sm"
             >
               {initialsFor(user?.name)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-ink">
+              <p className="truncate text-xs font-bold text-slate-900">
                 {user?.name ?? "Health worker"}
               </p>
-              <p className="truncate text-2xs text-ink-subtle">{ROLE_LABEL[role]}</p>
+              <p className="truncate text-[11px] font-medium text-slate-500">{ROLE_LABEL[role]}</p>
             </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="btn btn-ghost min-h-control min-w-touch px-2"
+              className="btn btn-ghost min-h-control min-w-touch rounded-xl px-2"
               aria-label="Sign out"
             >
               <LogoutIcon className="h-4 w-4" />
@@ -189,31 +191,31 @@ export default function Layout() {
       </aside>
 
       <div className="flex min-h-screen flex-1 flex-col lg:pl-60">
-        <header className="sticky top-0 z-30 border-b border-line bg-surface pt-safe">
-          <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md pt-safe">
+          <div className="flex h-14 items-center gap-2.5 px-3 sm:h-16 sm:gap-3 sm:px-6">
             <span className="lg:hidden">
-              <BrandMark size={28} variant="compact" title={null} />
+              <BrandMark size={30} variant="compact" title={null} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold leading-tight text-ink sm:text-base">
+              <p className="truncate text-sm font-bold leading-tight text-slate-900 sm:text-base">
                 {title}
               </p>
-              <p className="hidden truncate text-2xs leading-tight text-ink-subtle sm:block">
+              <p className="hidden truncate text-[11px] font-medium leading-tight text-slate-500 sm:block">
                 {subtitle}
               </p>
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-2xs font-semibold uppercase tracking-wide ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
                 online
-                  ? "border-triage-green-line bg-triage-green-bg text-triage-green"
-                  : "border-triage-amber-line bg-triage-amber-bg text-triage-amber"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-amber-200 bg-amber-50 text-amber-800"
               }`}
             >
               <span
                 aria-hidden="true"
                 className={`h-1.5 w-1.5 rounded-full ${
-                  online ? "bg-triage-green-solid" : "bg-triage-amber-solid"
+                  online ? "animate-pulse bg-emerald-500" : "bg-amber-500"
                 }`}
               />
               {online ? "Online" : "Offline"}
@@ -222,7 +224,7 @@ export default function Layout() {
             <Link
               to="/settings"
               aria-label={`Signed in as ${user?.name ?? "health worker"}. Open settings.`}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-2xs font-bold text-white"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0d7a73] to-[#044c48] text-2xs font-bold text-white shadow-sm"
             >
               {initialsFor(user?.name)}
             </Link>
@@ -230,7 +232,7 @@ export default function Layout() {
         </header>
 
         {!online && (
-          <output className="block bg-triage-amber-solid px-4 py-2 text-xs font-semibold text-white sm:px-6">
+          <output className="block bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm sm:px-6">
             {isFieldRole(role)
               ? "Offline — records save on this device and sync when the connection returns."
               : "Offline — showing the last data this device received. Changes need a connection."}
@@ -246,7 +248,7 @@ export default function Layout() {
 
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-safe lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.05)] backdrop-blur-md lg:hidden"
       >
         <ul className="grid grid-cols-4">
           {tabs.map((item) => (
@@ -255,14 +257,20 @@ export default function Layout() {
                 to={item.path}
                 end={item.path === "/" || item.path === "/patients"}
                 className={({ isActive }) =>
-                  `flex min-h-touch flex-col items-center justify-center gap-1 px-1 py-2 text-2xs font-semibold ${
-                    isActive ? "text-primary" : "text-ink-subtle"
+                  `flex min-h-touch flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-bold transition-colors ${
+                    isActive ? "text-[#0d7a73]" : "text-slate-500"
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <item.icon className={`h-5 w-5 ${isActive ? "" : "opacity-70"}`} />
+                    <span
+                      className={`flex items-center justify-center rounded-xl px-3 py-1 transition-colors ${
+                        isActive ? "bg-teal-50 text-[#0d7a73]" : ""
+                      }`}
+                    >
+                      <item.icon className={`h-5 w-5 ${isActive ? "" : "opacity-75"}`} />
+                    </span>
                     <span className="truncate">{item.shortLabel}</span>
                   </>
                 )}
@@ -275,9 +283,11 @@ export default function Layout() {
               onClick={() => setMoreOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
-              className="flex min-h-touch w-full flex-col items-center justify-center gap-1 px-1 py-2 text-2xs font-semibold text-ink-subtle"
+              className="flex min-h-touch w-full flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-bold text-slate-500"
             >
-              <MoreHorizontalIcon className="h-5 w-5 opacity-70" />
+              <span className="flex items-center justify-center rounded-xl px-3 py-1">
+                <MoreHorizontalIcon className="h-5 w-5 opacity-75" />
+              </span>
               <span>More</span>
             </button>
           </li>
@@ -298,19 +308,19 @@ export default function Layout() {
                 to={item.path}
                 end={item.path === "/" || item.path === "/patients"}
                 onClick={() => setMoreOpen(false)}
-                className="flex min-h-[3.25rem] items-center gap-3 rounded px-3 text-base font-medium text-ink hover:bg-canvas"
+                className="flex min-h-[3.25rem] items-center gap-3 rounded-xl px-3 text-base font-semibold text-slate-800 transition-colors hover:bg-slate-50"
               >
-                <item.icon className="h-5 w-5 text-ink-subtle" />
+                <item.icon className="h-5 w-5 text-teal-700" />
                 {item.label}
               </NavLink>
             </li>
           ))}
         </ul>
-        <div className="my-2 border-t border-line-soft" />
+        <div className="my-2 border-t border-slate-100" />
         <button
           type="button"
           onClick={handleLogout}
-          className="flex min-h-[3.25rem] w-full items-center gap-3 rounded px-3 text-base font-medium text-triage-red hover:bg-triage-red-bg"
+          className="flex min-h-[3.25rem] w-full items-center gap-3 rounded-xl px-3 text-base font-semibold text-rose-700 transition-colors hover:bg-rose-50"
         >
           <LogoutIcon className="h-5 w-5" />
           Sign out
@@ -326,11 +336,13 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
     <Link
       to={item.path}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-control items-center gap-2.5 rounded px-2.5 text-sm font-medium transition-colors ${
-        active ? "bg-primary text-white" : "text-ink-muted hover:bg-canvas hover:text-ink"
+      className={`flex min-h-control items-center gap-2.5 rounded-xl px-3 text-sm font-semibold transition-all ${
+        active
+          ? "bg-gradient-to-r from-[#0d7a73] to-[#095751] text-white shadow-sm shadow-teal-900/15"
+          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
       }`}
     >
-      <item.icon className={`h-5 w-5 shrink-0 ${active ? "" : "text-ink-subtle"}`} />
+      <item.icon className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-slate-400"}`} />
       <span className="truncate">{item.label}</span>
     </Link>
   );

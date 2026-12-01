@@ -115,22 +115,22 @@ export function PatientCards({
   }
 
   return (
-    <ul className="space-y-2 xl:hidden">
+    <ul className="space-y-2.5 p-3 sm:p-4 xl:hidden">
       {patients.map((patient) => {
         const visit = latestVisits.get(patient.id);
         return (
           <li
             key={patient.id}
-            className="relative overflow-hidden rounded-lg border border-line bg-surface"
+            className="relative overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-shadow hover:shadow-md"
           >
             <RiskStripe level={patient.riskLevel} />
-            <div className="py-3 pl-4 pr-3">
+            <div className="py-3.5 pl-4 pr-3.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <Link
                       to={`/patients/${patient.id}`}
-                      className="block truncate text-sm font-semibold text-ink"
+                      className="block truncate text-sm font-bold text-slate-900 hover:text-teal-700"
                     >
                       {patient.name}
                     </Link>
@@ -138,12 +138,12 @@ export function PatientCards({
                       {getPatientDisplayId(patient.id)}
                     </span>
                   </div>
-                  <p className="tnum mt-0.5 truncate text-2xs text-ink-subtle">
+                  <p className="tnum mt-0.5 truncate text-xs text-slate-500">
                     {patient.age} yrs · {gaLabel(patient)} · {getHrpReasonLabel(patient.hrpReason)}
                   </p>
                   {patient.registrationBpSystolic != null &&
                   patient.registrationBpDiastolic != null ? (
-                    <span className="badge badge-amber mt-1 text-2xs">
+                    <span className="badge badge-amber mt-1.5 text-2xs">
                       Reg BP {patient.registrationBpSystolic}/{patient.registrationBpDiastolic}
                     </span>
                   ) : null}
@@ -151,15 +151,15 @@ export function PatientCards({
                 <RiskBadge level={patient.riskLevel} size="sm" />
               </div>
 
-              <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
                 <p className="tnum text-xs">
-                  <span className="text-ink-subtle">BP </span>
-                  <span className={`font-semibold ${toneTextClass(bpTone(visit))}`}>
+                  <span className="text-slate-500">BP </span>
+                  <span className={`font-bold ${toneTextClass(bpTone(visit))}`}>
                     {formatBp(visit)}
                   </span>
-                  <span className="text-line-strong"> · </span>
-                  <span className="text-ink-subtle">Hb </span>
-                  <span className={`font-semibold ${toneTextClass(hbTone(visit?.hb))}`}>
+                  <span className="text-slate-300"> · </span>
+                  <span className="text-slate-500">Hb </span>
+                  <span className={`font-bold ${toneTextClass(hbTone(visit?.hb))}`}>
                     {formatHb(visit)}
                   </span>
                 </p>

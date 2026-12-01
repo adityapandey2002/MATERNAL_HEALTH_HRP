@@ -38,17 +38,17 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className={`inline-flex min-h-control shrink-0 items-center gap-1.5 rounded border px-3 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-control shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all active:scale-[0.98] ${
               selected
-                ? "border-primary bg-primary text-white"
-                : "border-line bg-surface text-ink-muted hover:bg-canvas"
+                ? "border-transparent bg-gradient-to-r from-[#0d7a73] to-[#095751] text-white shadow-sm shadow-teal-900/15"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
             }`}
           >
             {option.label}
             {typeof option.count === "number" ? (
               <span
-                className={`tnum rounded px-1 text-2xs ${
-                  selected ? "bg-white/20 text-white" : "bg-canvas text-ink-subtle"
+                className={`tnum rounded-md px-1.5 py-0.5 text-[10px] ${
+                  selected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                 }`}
               >
                 {option.count}

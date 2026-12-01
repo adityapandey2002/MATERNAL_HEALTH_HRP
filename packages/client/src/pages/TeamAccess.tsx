@@ -230,32 +230,32 @@ export default function TeamAccessPage() {
       />
 
       {created ? (
-        <Panel className="border-triage-green-line bg-triage-green-bg">
-          <PanelBody className="space-y-3">
+        <div className="rounded-2xl border border-emerald-200 border-l-[5px] border-l-emerald-500 bg-gradient-to-r from-emerald-50 to-teal-50/70 p-4 shadow-sm sm:p-5">
+          <div className="space-y-3">
             <div className="flex items-start gap-2.5">
-              <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-triage-green" />
+              <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
               <div>
-                <h2 className="text-sm font-semibold text-ink">
+                <h2 className="text-sm font-bold text-slate-900">
                   {ROLE_LABEL[created.role]} account created for {created.name}
                 </h2>
-                <p className="mt-1 text-xs text-ink-muted">
+                <p className="mt-1 text-xs text-slate-600">
                   Hand over only these credentials. They are tied to this person, so every action in
                   the audit trail carries her name.
                 </p>
               </div>
             </div>
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
-              <div className="rounded border border-line bg-surface px-3 py-2">
-                <dt className="text-2xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <div className="rounded-xl border border-emerald-200/70 bg-white px-3.5 py-2.5">
+                <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   Login email
                 </dt>
-                <dd className="mt-0.5 break-all font-medium text-ink">{created.email}</dd>
+                <dd className="mt-0.5 break-all font-semibold text-slate-900">{created.email}</dd>
               </div>
-              <div className="rounded border border-line bg-surface px-3 py-2">
-                <dt className="text-2xs font-semibold uppercase tracking-wide text-ink-subtle">
+              <div className="rounded-xl border border-emerald-200/70 bg-white px-3.5 py-2.5">
+                <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   Employee ID
                 </dt>
-                <dd className="tnum mt-0.5 font-medium text-ink">{created.employeeId}</dd>
+                <dd className="tnum mt-0.5 font-semibold text-slate-900">{created.employeeId}</dd>
               </div>
             </dl>
             <button
@@ -265,8 +265,8 @@ export default function TeamAccessPage() {
             >
               Create another account
             </button>
-          </PanelBody>
-        </Panel>
+          </div>
+        </div>
       ) : (
         <Panel aria-labelledby="create-account-heading">
           <PanelHeader
@@ -382,7 +382,7 @@ export default function TeamAccessPage() {
                 <div className="flex">
                   <span
                     aria-hidden="true"
-                    className="inline-flex items-center rounded-l border border-r-0 border-line-strong bg-canvas px-3 text-sm text-ink-muted"
+                    className="inline-flex items-center rounded-l-xl border border-r-0 border-slate-200 bg-slate-100 px-3 font-mono text-sm font-bold text-slate-700"
                   >
                     +91
                   </span>
@@ -468,9 +468,9 @@ export default function TeamAccessPage() {
         onDeactivate={(id) => deactivateMutation.mutate(id)}
       />
 
-      <div className="flex items-start gap-2 rounded border border-info-line bg-info-bg px-4 py-3">
-        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-info" />
-        <p className="text-xs leading-relaxed text-ink-muted">
+      <div className="flex items-start gap-2.5 rounded-2xl border border-sky-200/90 bg-gradient-to-r from-sky-50 via-cyan-50 to-blue-50 px-4 py-3.5 shadow-sm">
+        <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
+        <p className="text-xs leading-relaxed text-slate-700">
           {role === "DHS"
             ? "DHS creates the BHM for each block and the district HRP Helpdesk. Field clinicians and the block helpdesk are created by their BHM."
             : "BHM creates the ANM, CHO and block HRP Helpdesk accounts for this block. BHM and district accounts are created by the DHS."}

@@ -87,7 +87,7 @@ export default function PatientsPage() {
       />
 
       <Panel aria-label="Patient register">
-        <div className="space-y-3 border-b border-line-soft p-3 sm:p-4">
+        <div className="space-y-3 rounded-t-2xl border-b border-slate-100 bg-slate-50/60 p-3.5 sm:p-4">
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
             <input

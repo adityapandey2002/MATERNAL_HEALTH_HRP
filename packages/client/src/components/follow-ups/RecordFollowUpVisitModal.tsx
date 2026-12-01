@@ -12,13 +12,25 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useId, useRef, useState } from "react";
-import { api } from "../../lib/api";
+import { ApiError, api } from "../../lib/api";
+import { canUseLocalData } from "../../lib/crypto";
 import { followUpRepo, patientRepo, visitRepo } from "../../lib/db/repositories";
 import type { FollowUpRow } from "../../lib/hrp";
 import { useIsFieldRole } from "../../lib/session";
 import { getCachedSession } from "../../lib/session-cache";
+import { pullCohort } from "../../lib/sync/pull";
 import { enqueueOp } from "../../lib/sync/queue";
 import { ActivityIcon, CalendarIcon, CheckIcon, DropletIcon, XIcon } from "../ui/Icons";
+
+function isHttpApiError(error: unknown): boolean {
+  return (
+    (typeof ApiError === "function" && error instanceof ApiError) ||
+    (typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      typeof (error as { status: unknown }).status === "number")
+  );
+}
 
 interface RecordFollowUpVisitModalProps {
   open: boolean;
@@ -158,10 +170,11 @@ export function RecordFollowUpVisitModal({
     }
   }, [open]);
 
-  const gestationalWeeks = patient?.lmp
+  const rawGestationalWeeks = patient?.lmp
     ? (gestationalAgeWeeks({ lmp: patient.lmp, edd: patient.edd ?? null }, new Date(visitDate)) ??
       24)
     : 24;
+  const gestationalWeeks = Math.min(45, Math.max(0, Math.round(rawGestationalWeeks)));
 
   const toggleDangerSign = (sign: DangerSign) => {
     setDangerSigns((prev) =>
@@ -227,8 +240,21 @@ export function RecordFollowUpVisitModal({
       };
 
       try {
-        await api.hrp.followUps.recordVisit(payload);
-      } catch (_onlineError) {
+        const response = await api.hrp.followUps.recordVisit(payload);
+        await syncOnlineRecordVisitToLocal({
+          completedVisit: response.visit,
+          completedFollowUpId: response.followUpId ?? row.followUpId ?? null,
+          payload,
+          userId: user?.id ?? null,
+          now,
+        });
+      } catch (onlineError) {
+        // Server validation or permission errors must surface visibly instead of
+        // silently writing an un-syncable offline record. Oversight tiers do
+        // not write offline.
+        if (!fieldRole || isHttpApiError(onlineError)) {
+          throw onlineError;
+        }
         await saveOfflineVisitAndFollowUp({
           payload,
           row,
@@ -261,9 +287,9 @@ export function RecordFollowUpVisitModal({
       className="fixed inset-0 z-50 m-auto p-3 sm:p-4 bg-transparent max-w-2xl w-full backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
       aria-labelledby={titleId}
     >
-      <div className="w-full bg-canvas rounded-2xl shadow-2xl border border-line overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="w-full bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-teal-900 via-teal-800 to-teal-900 text-white px-5 py-4 shrink-0 flex items-start justify-between">
+        <div className="bg-gradient-to-br from-[#095751] via-[#0d7a73] to-[#044c48] text-white px-5 py-4 shrink-0 flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-teal-900 shadow-sm">
@@ -377,7 +403,7 @@ export function RecordFollowUpVisitModal({
             <button
               type="submit"
               disabled={submitMutation.isPending}
-              className="btn btn-primary w-full sm:w-auto min-w-[200px] shadow-md bg-teal-700 hover:bg-teal-800 text-white"
+              className="btn btn-primary w-full sm:w-auto min-w-[200px]"
             >
               {submitMutation.isPending ? (
                 "Saving Visit..."
@@ -483,7 +509,7 @@ function VitalsSection({
             <button
               type="button"
               onClick={() => adjustWeight(-1)}
-              className="h-9 w-9 rounded-lg border border-line bg-canvas hover:bg-canvas-subtle font-bold text-ink flex items-center justify-center transition-colors"
+              className="h-9 w-9 rounded-lg border border-line bg-canvas hover:bg-slate-50 font-bold text-ink flex items-center justify-center transition-colors"
             >
               -
             </button>
@@ -502,7 +528,7 @@ function VitalsSection({
             <button
               type="button"
               onClick={() => adjustWeight(1)}
-              className="h-9 w-9 rounded-lg border border-line bg-canvas hover:bg-canvas-subtle font-bold text-ink flex items-center justify-center transition-colors"
+              className="h-9 w-9 rounded-lg border border-line bg-canvas hover:bg-slate-50 font-bold text-ink flex items-center justify-center transition-colors"
             >
               +
             </button>
@@ -514,7 +540,7 @@ function VitalsSection({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-        <div className="rounded-xl border border-line-soft bg-canvas-subtle p-3.5 space-y-2">
+        <div className="rounded-xl border border-line-soft bg-slate-50 p-3.5 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-ink flex items-center gap-1.5">
               <ActivityIcon className="h-4 w-4 text-primary" />
@@ -558,7 +584,7 @@ function VitalsSection({
           {errors.bp && <p className="text-2xs text-triage-red font-medium">{errors.bp}</p>}
         </div>
 
-        <div className="rounded-xl border border-line-soft bg-canvas-subtle p-3.5 space-y-2">
+        <div className="rounded-xl border border-line-soft bg-slate-50 p-3.5 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-ink flex items-center gap-1.5">
               <DropletIcon className="h-4 w-4 text-triage-red" />
@@ -621,7 +647,7 @@ function DangerSignsSection({
               className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all ${
                 selected
                   ? "border-triage-red-line bg-triage-red-bg ring-1 ring-triage-red"
-                  : "border-line bg-canvas hover:border-line-soft hover:bg-canvas-subtle"
+                  : "border-line bg-canvas hover:border-line-soft hover:bg-slate-50"
               }`}
             >
               <div
@@ -790,7 +816,7 @@ function ReferralSection({
           className={`p-3 rounded-xl border text-center font-bold text-xs transition-all ${
             !referred
               ? "border-emerald-500 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-500"
-              : "border-line bg-canvas text-ink-subtle hover:bg-canvas-subtle"
+              : "border-line bg-canvas text-ink-subtle hover:bg-slate-50"
           }`}
         >
           No — Routine Care
@@ -801,7 +827,7 @@ function ReferralSection({
           className={`p-3 rounded-xl border text-center font-bold text-xs transition-all ${
             referred
               ? "border-triage-red bg-triage-red-bg text-triage-red ring-1 ring-triage-red"
-              : "border-line bg-canvas text-ink-subtle hover:bg-canvas-subtle"
+              : "border-line bg-canvas text-ink-subtle hover:bg-slate-50"
           }`}
         >
           Yes — Refer Facility
@@ -809,7 +835,7 @@ function ReferralSection({
       </div>
 
       {referred && (
-        <div className="p-3.5 rounded-xl border border-line-soft bg-canvas-subtle space-y-3 animate-fade-in">
+        <div className="p-3.5 rounded-xl border border-line-soft bg-slate-50 space-y-3 animate-fade-in">
           <p className="block text-xs font-bold text-ink">Referral Destination</p>
           {fieldRole ? (
             <div className="grid grid-cols-2 gap-2">
@@ -857,6 +883,72 @@ function ReferralSection({
   );
 }
 
+async function syncOnlineRecordVisitToLocal({
+  completedVisit,
+  completedFollowUpId,
+  payload,
+  userId,
+  now,
+}: {
+  completedVisit: Awaited<ReturnType<typeof api.hrp.followUps.recordVisit>>["visit"] | null;
+  completedFollowUpId: string | null;
+  payload: RecordFollowUpVisit;
+  userId: string | null;
+  now: string;
+}) {
+  if (!canUseLocalData()) return;
+  try {
+    if (completedVisit) {
+      await visitRepo.upsert({
+        id: completedVisit.id,
+        patientId: completedVisit.patientId,
+        facilityId: completedVisit.facilityId,
+        conductedBy: completedVisit.conductedBy,
+        visitNumber: completedVisit.visitNumber,
+        visitDate: new Date(completedVisit.visitDate).toISOString(),
+        gestationalWeeks: completedVisit.gestationalWeeks,
+        bpSystolic: completedVisit.bpSystolic ?? null,
+        bpDiastolic: completedVisit.bpDiastolic ?? null,
+        hemoglobin: completedVisit.hb ?? null,
+        weight: completedVisit.weight ?? null,
+        dangerSigns: completedVisit.dangerSigns ?? [],
+        supplements: {
+          ifa: completedVisit.ifaGiven,
+          calcium: completedVisit.calciumGiven,
+          albendazole: completedVisit.albendazoleGiven,
+        },
+        fcmAdministered: completedVisit.fcmAdministered ?? false,
+        referred: completedVisit.referred,
+        referralFacilityType: completedVisit.referralFacilityType ?? null,
+        notes: completedVisit.notes ?? null,
+        createdAt: new Date(completedVisit.createdAt).toISOString(),
+        updatedAt: new Date(completedVisit.updatedAt).toISOString(),
+        syncStatus: "synced",
+      });
+    }
+
+    if (completedFollowUpId) {
+      const existingFollowUp = await followUpRepo.get(completedFollowUpId);
+      if (existingFollowUp) {
+        await followUpRepo.upsert({
+          ...existingFollowUp,
+          status: "COMPLETE",
+          completedAt: now,
+          completedByUserId: userId ?? existingFollowUp.completedByUserId,
+          fcmAdministered: payload.fcmAdministered ?? existingFollowUp.fcmAdministered,
+          notes: payload.notes ?? existingFollowUp.notes,
+          updatedAt: now,
+          syncStatus: "synced",
+        });
+      }
+    }
+
+    await pullCohort();
+  } catch {
+    // The server write already succeeded; local cache refreshes on next sync.
+  }
+}
+
 async function saveOfflineVisitAndFollowUp({
   payload,
   row,
@@ -872,6 +964,7 @@ async function saveOfflineVisitAndFollowUp({
 }) {
   const visitId = crypto.randomUUID();
   const followUpId = row.followUpId ?? crypto.randomUUID();
+  const existingFollowUp = row.followUpId ? await followUpRepo.get(row.followUpId) : undefined;
 
   await visitRepo.upsert({
     id: visitId,
@@ -890,10 +983,9 @@ async function saveOfflineVisitAndFollowUp({
     weight: payload.weight ?? null,
     dangerSigns: payload.dangerSigns ?? [],
     supplements: {
-      ifaGiven: payload.ifaGiven ?? false,
-      calciumGiven: payload.calciumGiven ?? false,
-      albendazoleGiven: payload.albendazoleGiven ?? false,
-      fcmAdministered: payload.fcmAdministered ?? false,
+      ifa: payload.ifaGiven ?? false,
+      calcium: payload.calciumGiven ?? false,
+      albendazole: payload.albendazoleGiven ?? false,
     },
     fcmAdministered: payload.fcmAdministered ?? false,
     referred: payload.referred ?? false,
@@ -915,20 +1007,24 @@ async function saveOfflineVisitAndFollowUp({
   await followUpRepo.upsert({
     id: followUpId,
     patientId: row.patientId,
-    assignedToUserId: userId,
-    assignedByUserId: userId,
-    level: "ANM",
+    assignedToUserId: existingFollowUp?.assignedToUserId ?? userId,
+    assignedByUserId: existingFollowUp?.assignedByUserId ?? userId,
+    level: existingFollowUp?.level ?? "ANM",
     status: "COMPLETE",
-    track: row.track,
-    scheduledDate: (payload.visitDate instanceof Date
-      ? payload.visitDate
-      : new Date(payload.visitDate)
-    ).toISOString(),
+    track: existingFollowUp?.track ?? row.track,
+    scheduledDate:
+      existingFollowUp?.scheduledDate ??
+      (payload.visitDate instanceof Date
+        ? payload.visitDate
+        : new Date(payload.visitDate)
+      ).toISOString(),
     completedAt: now,
     completedByUserId: userId || null,
     fcmAdministered: payload.fcmAdministered ?? false,
-    notes: payload.notes ?? null,
-    createdAt: now,
+    referralFacilityType:
+      existingFollowUp?.referralFacilityType ?? payload.referralFacilityType ?? null,
+    notes: payload.notes ?? existingFollowUp?.notes ?? null,
+    createdAt: existingFollowUp?.createdAt ?? now,
     updatedAt: now,
     syncStatus: "pending",
   });

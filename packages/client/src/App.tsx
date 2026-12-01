@@ -25,15 +25,15 @@ import { isOnline, onOnlineChange } from "./utils/sw";
 function LoadingScreen() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas px-6 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-primary text-lg font-bold text-white">
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#095751] via-[#0d7a73] to-[#044c48] text-lg font-bold text-white shadow-lg shadow-teal-950/20">
         MS
       </div>
       <div>
-        <h1 className="text-base font-semibold text-ink">Matru Suraksha</h1>
-        <p className="text-sm text-ink-subtle">High-risk pregnancy care · Araria</p>
+        <h1 className="text-base font-bold text-slate-900">Matru Suraksha</h1>
+        <p className="text-sm text-slate-500">High-risk pregnancy care · Araria</p>
       </div>
-      <div className="flex items-center gap-2 text-sm text-ink-subtle">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50 px-4 py-1.5 text-xs font-semibold text-teal-900">
+        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
         <span>Waking up the server…</span>
       </div>
     </div>

@@ -24,7 +24,7 @@ import {
   isEscalated,
   summariseFollowUps,
 } from "../../lib/hrp";
-import { useIsDistrictRole } from "../../lib/session";
+import { useCanWriteClinical, useIsDistrictRole } from "../../lib/session";
 import { getCachedSession } from "../../lib/session-cache";
 import { EmptyState } from "../ui/EmptyState";
 import { SearchIcon } from "../ui/Icons";
@@ -54,11 +54,13 @@ interface UpdateStatusVariables {
 export default function NodalFollowUpPanel() {
   const queryClient = useQueryClient();
   const districtRole = useIsDistrictRole();
+  const canWriteClinical = useCanWriteClinical();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [stageFilter, setStageFilter] = useState<StageFilter>("ALL");
   const [villageFilter, setVillageFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [recordModalRow, setRecordModalRow] = useState<FollowUpRow | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const {
     data: recordsData,
@@ -157,7 +159,7 @@ export default function NodalFollowUpPanel() {
   });
 
   const setStatus = (row: FollowUpRow, status: HrpFollowUpStatus) => {
-    if (status === "COMPLETE") {
+    if (status === "COMPLETE" && canWriteClinical) {
       setRecordModalRow(row);
       return;
     }
@@ -213,12 +215,18 @@ export default function NodalFollowUpPanel() {
         />
       </div>
 
+      {savedNotice ? (
+        <output className="block rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 px-4 py-3 shadow-sm">
+          <p className="text-sm font-bold text-emerald-800">{savedNotice}</p>
+        </output>
+      ) : null}
+
       {statusMutation.isError ? (
         <div
-          className="rounded border border-triage-red-line bg-triage-red-bg px-4 py-3"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 shadow-sm"
           role="alert"
         >
-          <p className="text-sm font-medium text-triage-red">
+          <p className="text-sm font-bold text-red-800">
             Could not save that status change. The audit entry was not written.
           </p>
         </div>
@@ -248,7 +256,7 @@ export default function NodalFollowUpPanel() {
           }
         />
 
-        <div className="flex flex-col gap-2 border-b border-line-soft bg-canvas px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+        <div className="flex flex-col gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Search women by name, village, block or phone</span>
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
@@ -309,6 +317,7 @@ export default function NodalFollowUpPanel() {
                   key={row.key}
                   row={row}
                   showBlockColumn={showBlockColumn}
+                  canRecordVisit={canWriteClinical}
                   isPending={statusMutation.isPending}
                   onSetStatus={setStatus}
                   onToggleFcm={toggleFcm}
@@ -337,6 +346,7 @@ export default function NodalFollowUpPanel() {
                       key={row.key}
                       row={row}
                       showBlockColumn={showBlockColumn}
+                      canRecordVisit={canWriteClinical}
                       isPending={statusMutation.isPending}
                       onSetStatus={setStatus}
                       onToggleFcm={toggleFcm}
@@ -355,6 +365,7 @@ export default function NodalFollowUpPanel() {
         row={recordModalRow}
         onClose={() => setRecordModalRow(null)}
         onSuccess={() => {
+          setSavedNotice("Follow-up visit recorded. The next 15-day cycle is scheduled.");
           queryClient.invalidateQueries({ queryKey: ["hrp"] });
           queryClient.invalidateQueries({ queryKey: ["patients"] });
           queryClient.invalidateQueries({ queryKey: ["visits"] });
@@ -367,6 +378,7 @@ export default function NodalFollowUpPanel() {
 function NodalMobileCard({
   row,
   showBlockColumn,
+  canRecordVisit,
   isPending,
   onSetStatus,
   onToggleFcm,
@@ -374,19 +386,26 @@ function NodalMobileCard({
 }: {
   row: FollowUpRow;
   showBlockColumn: boolean;
+  canRecordVisit: boolean;
   isPending: boolean;
   onSetStatus: (row: FollowUpRow, status: HrpFollowUpStatus) => void;
   onToggleFcm: (row: FollowUpRow, fcm: boolean) => void;
   onOpenRecordModal: (row: FollowUpRow) => void;
 }) {
+  const accent = isEscalated(row)
+    ? "border-l-red-600"
+    : row.status === "COMPLETE"
+      ? "border-l-emerald-500"
+      : "border-l-teal-600";
+
   return (
-    <li className="px-4 py-3 sm:px-5">
+    <li className={`border-l-[5px] px-4 py-3.5 sm:px-5 ${accent}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Link
               to={`/patients/${row.patientId}`}
-              className="block truncate text-sm font-semibold text-ink hover:text-primary hover:underline"
+              className="block truncate text-sm font-bold text-slate-900 hover:text-teal-700 hover:underline"
             >
               {row.patientName}
             </Link>
@@ -394,11 +413,11 @@ function NodalMobileCard({
               {getPatientDisplayId(row.patientId)}
             </span>
           </div>
-          <p className="tnum mt-0.5 text-2xs text-ink-subtle">
+          <p className="tnum mt-0.5 text-xs text-slate-500">
             {row.age} yrs · {row.village ?? "Village not recorded"}
             {showBlockColumn && row.blockName ? ` · ${row.blockName}` : ""}
           </p>
-          <p className="mt-0.5 text-2xs text-ink-muted">
+          <p className="mt-0.5 text-xs font-medium text-slate-600">
             {getHrpTrackLabel(row.track)} · due {formatShortDate(row.scheduledDate)}
           </p>
         </div>
@@ -409,7 +428,7 @@ function NodalMobileCard({
           {isEscalated(row) ? <span className="badge badge-red">Escalated</span> : null}
         </div>
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         {row.complications && row.complications.length > 0 ? (
           row.complications.map((comp) => (
             <span key={comp} className="badge badge-gray text-2xs">
@@ -433,11 +452,11 @@ function NodalMobileCard({
         ) : null}
       </div>
       {isFcmIndicated(row.anemiaGrade, row.complication, row.complications) && (
-        <div className="mt-2 flex items-center justify-between rounded border border-primary-ring bg-primary-light px-3 py-1.5">
-          <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-ink">
+        <div className="mt-2.5 flex items-center justify-between rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50 to-emerald-50/70 px-3 py-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-teal-950">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-line text-primary focus:ring-primary-ring"
+              className="h-4 w-4 rounded border-teal-400 text-teal-600 focus:ring-teal-500"
               checked={row.fcmAdministered === true}
               disabled={!row.followUpId || isPending}
               onChange={(e) => onToggleFcm(row, e.target.checked)}
@@ -451,15 +470,15 @@ function NodalMobileCard({
           )}
         </div>
       )}
-      <p className="mt-2 text-2xs text-ink-subtle">{attributionLabel(row)}</p>
+      <p className="mt-2 text-xs text-slate-500">{attributionLabel(row)}</p>
       {row.lastCompletedAt && row.status !== "COMPLETE" ? (
-        <p className="mt-1 text-2xs font-medium text-triage-green">
+        <p className="mt-1 text-xs font-semibold text-emerald-700">
           Completed {format(row.lastCompletedAt, "d MMM")}
           {row.lastCompletedByName ? ` by ${row.lastCompletedByName}` : ""} · next due{" "}
           {format(row.scheduledDate, "d MMM")}
         </p>
       ) : null}
-      <div className="mt-2 flex items-center gap-2">
+      <div className="mt-2.5 flex items-center gap-2">
         <label className="flex-1">
           <span className="sr-only">Status for {row.patientName}</span>
           <select
@@ -475,10 +494,10 @@ function NodalMobileCard({
             ))}
           </select>
         </label>
-        {row.status !== "COMPLETE" && (
+        {canRecordVisit && row.status !== "COMPLETE" && (
           <button
             type="button"
-            className="btn btn-primary btn-sm bg-teal-700 hover:bg-teal-800 text-white"
+            className="btn btn-primary btn-sm"
             onClick={() => onOpenRecordModal(row)}
           >
             Record Visit
@@ -499,6 +518,7 @@ function NodalMobileCard({
 function NodalDesktopRow({
   row,
   showBlockColumn,
+  canRecordVisit,
   isPending,
   onSetStatus,
   onToggleFcm,
@@ -506,6 +526,7 @@ function NodalDesktopRow({
 }: {
   row: FollowUpRow;
   showBlockColumn: boolean;
+  canRecordVisit: boolean;
   isPending: boolean;
   onSetStatus: (row: FollowUpRow, status: HrpFollowUpStatus) => void;
   onToggleFcm: (row: FollowUpRow, fcm: boolean) => void;
@@ -584,10 +605,10 @@ function NodalDesktopRow({
                 </option>
               ))}
             </select>
-            {row.status !== "COMPLETE" && (
+            {canRecordVisit && row.status !== "COMPLETE" && (
               <button
                 type="button"
-                className="btn btn-primary btn-xs whitespace-nowrap bg-teal-700 hover:bg-teal-800 text-white"
+                className="btn btn-primary btn-xs whitespace-nowrap"
                 onClick={() => onOpenRecordModal(row)}
               >
                 Record Visit

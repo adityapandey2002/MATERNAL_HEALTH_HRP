@@ -35,10 +35,10 @@ export function PanelHeader({
   return (
     <div className={`panel-header ${className ?? ""}`}>
       <div className="min-w-0">
-        <Heading id={id} className="text-sm font-semibold tracking-tight text-ink sm:text-base">
+        <Heading id={id} className="text-sm font-bold tracking-tight text-slate-800 sm:text-base">
           {title}
         </Heading>
-        {description ? <p className="mt-0.5 text-xs text-ink-subtle">{description}</p> : null}
+        {description ? <p className="mt-0.5 text-xs text-slate-500">{description}</p> : null}
       </div>
       {/* max-w-full lets chip rows wrap inside the panel instead of
           overflowing the viewport at 320 px. Icon-only actions stay visible:

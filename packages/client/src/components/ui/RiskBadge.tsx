@@ -72,9 +72,11 @@ export function RiskDot({ level, size = "md" }: { level: RiskLevel; size?: "sm" 
  */
 export function RiskStripe({ level }: { level: RiskLevel }) {
   const stripe: Record<RiskLevel, string> = {
-    RED: "bg-triage-red-solid",
-    AMBER: "bg-triage-amber-solid",
-    GREEN: "bg-triage-green-solid",
+    RED: "bg-red-600",
+    AMBER: "bg-amber-500",
+    GREEN: "bg-emerald-500",
   };
-  return <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${stripe[level]}`} />;
+  return (
+    <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-[5px] ${stripe[level]}`} />
+  );
 }

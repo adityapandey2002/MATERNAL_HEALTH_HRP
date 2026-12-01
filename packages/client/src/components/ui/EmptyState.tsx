@@ -31,15 +31,15 @@ export function EmptyState({
       {icon ? (
         <span
           aria-hidden="true"
-          className="flex h-11 w-11 items-center justify-center rounded bg-canvas text-ink-subtle"
+          className="flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-100 bg-gradient-to-br from-teal-50 to-emerald-50 text-teal-700 shadow-sm"
         >
           {icon}
         </span>
       ) : null}
       <div>
-        <p className="text-sm font-semibold text-ink">{title}</p>
+        <p className="text-sm font-bold text-slate-800">{title}</p>
         {description ? (
-          <p className="mx-auto mt-1 max-w-sm text-sm text-ink-subtle">{description}</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{description}</p>
         ) : null}
       </div>
       {action}

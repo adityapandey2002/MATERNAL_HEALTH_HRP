@@ -72,54 +72,68 @@ function StageBreakdown({ summary }: { summary: FollowUpSummary }) {
           const counters = summary.byStage[option.value];
           const completion =
             counters.total === 0 ? 0 : Math.round((counters.complete / counters.total) * 100);
+          const isBlockStage = option.value === "BLOCK_15_DAY";
 
           return (
-            <Panel key={option.value}>
-              <PanelBody className="space-y-3">
+            <div
+              key={option.value}
+              className={`rounded-2xl border border-slate-100 border-l-[5px] bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5 ${
+                isBlockStage ? "border-l-indigo-500" : "border-l-teal-600"
+              }`}
+            >
+              <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-2xs font-semibold uppercase tracking-wider text-primary">
+                    <span
+                      className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                        isBlockStage
+                          ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                          : "border-teal-200 bg-teal-50 text-teal-800"
+                      }`}
+                    >
                       {getHrpTrackShortLabel(option.value)}
-                    </p>
-                    <h3 className="mt-0.5 text-sm font-semibold text-ink">{option.label}</h3>
+                    </span>
+                    <h3 className="mt-1.5 text-sm font-bold text-slate-900">{option.label}</h3>
                   </div>
-                  <span className="tnum text-2xl font-semibold text-ink">{counters.total}</span>
+                  <span className="tnum text-2xl font-extrabold text-slate-900">
+                    {counters.total}
+                  </span>
                 </div>
-                <p className="text-xs leading-relaxed text-ink-subtle">{option.description}</p>
+                <p className="text-xs leading-relaxed text-slate-500">{option.description}</p>
 
                 <div
-                  className="h-1.5 overflow-hidden rounded-full bg-line-soft"
+                  className="h-2 overflow-hidden rounded-full bg-slate-100"
                   role="img"
                   aria-label={`${completion}% of the ${option.shortLabel} stage complete`}
                 >
                   <span
-                    className="block h-full rounded-full bg-triage-green-solid"
+                    className="block h-full rounded-full bg-gradient-to-r from-[#0d7a73] to-emerald-500"
                     style={{ width: `${completion}%` }}
                   />
                 </div>
 
                 <dl className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded bg-triage-amber-bg px-2 py-1.5">
-                    <dt className="text-2xs font-medium text-ink-subtle">Pending</dt>
-                    <dd className="tnum text-sm font-semibold text-triage-amber">
+                  <div className="rounded-xl border border-amber-200/70 bg-amber-50/70 px-2 py-2">
+                    <dt className="text-[11px] font-bold text-amber-900">Pending</dt>
+                    <dd className="tnum text-sm font-extrabold text-amber-800">
                       {counters.pending}
                     </dd>
                   </div>
-                  <div className="rounded bg-triage-green-bg px-2 py-1.5">
-                    <dt className="text-2xs font-medium text-ink-subtle">Complete</dt>
-                    <dd className="tnum text-sm font-semibold text-triage-green">
+                  <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-2 py-2">
+                    <dt className="text-[11px] font-bold text-emerald-900">Complete</dt>
+                    <dd className="tnum text-sm font-extrabold text-emerald-700">
                       {counters.complete}
                     </dd>
                   </div>
-                  <div className="rounded bg-canvas px-2 py-1.5">
-                    <dt className="text-2xs font-medium text-ink-subtle">No contact</dt>
-                    <dd className="tnum text-sm font-semibold text-ink-muted">
+                  <div className="rounded-xl border border-slate-200/70 bg-slate-50 px-2 py-2">
+                    <dt className="text-[11px] font-bold text-slate-600">No contact</dt>
+                    <dd className="tnum text-sm font-extrabold text-slate-700">
                       {counters.notReachable}
                     </dd>
                   </div>
                 </dl>
-              </PanelBody>
-            </Panel>
+              </div>
+            </div>
           );
         })}
       </div>
@@ -376,19 +390,25 @@ export default function NodalDashboard() {
         }
       />
 
-      <Panel className={online ? "bg-surface" : "border-triage-amber-line bg-triage-amber-bg"}>
-        <PanelBody className="flex flex-wrap items-center gap-3 py-3">
+      <div
+        className={`rounded-2xl border px-4 py-3 shadow-sm ${
+          online
+            ? "border-teal-100/90 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50"
+            : "border-amber-200/90 bg-gradient-to-r from-amber-50 via-orange-50 to-yellow-50"
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-3">
           <span
             aria-hidden="true"
-            className={`h-2 w-2 shrink-0 rounded-full ${
-              online ? "bg-triage-green-solid" : "bg-triage-amber-solid"
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              online ? "animate-pulse bg-emerald-500" : "bg-amber-500"
             }`}
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">
+            <p className="text-sm font-bold text-slate-900">
               {online ? "Live sync · normal" : "Offline · showing the last synced block data"}
             </p>
-            <p className="text-2xs text-ink-subtle">
+            <p className="text-xs text-slate-600">
               {syncedAt
                 ? `Last field sync ${syncedAt}. The line list refreshes automatically.`
                 : "No field sync recorded on this device yet."}
@@ -398,15 +418,15 @@ export default function NodalDashboard() {
             <SyncIcon className="h-3 w-3" />
             {online ? "Live" : "Offline"}
           </span>
-        </PanelBody>
-      </Panel>
+        </div>
+      </div>
 
       {isError ? (
         <div
-          className="rounded border border-triage-red-line bg-triage-red-bg px-4 py-3"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 shadow-sm"
           role="alert"
         >
-          <p className="text-sm font-medium text-triage-red">
+          <p className="text-sm font-semibold text-red-800">
             The block line list could not load. Counters below may be incomplete.
           </p>
         </div>
@@ -458,21 +478,21 @@ export default function NodalDashboard() {
       {canManageTeam ? (
         <Link
           to="/team"
-          className="panel flex items-center gap-3 p-3 transition-colors hover:bg-canvas sm:p-4"
+          className="flex items-center gap-3 rounded-2xl border border-slate-100 border-l-[5px] border-l-indigo-500 bg-white p-3.5 shadow-sm transition-all hover:shadow-md sm:p-4"
         >
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded bg-primary-light text-primary-dark"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm"
           >
             <ActivityIcon className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-ink">Team &amp; access</span>
-            <span className="block text-2xs text-ink-subtle">
+            <span className="block text-sm font-bold text-slate-900">Team &amp; access</span>
+            <span className="block text-xs text-slate-500">
               Create ANM, CHO and block HRP Helpdesk accounts
             </span>
           </span>
-          <ArrowRightIcon className="h-4 w-4 text-ink-subtle" />
+          <ArrowRightIcon className="h-4 w-4 text-slate-400" />
         </Link>
       ) : null}
     </div>

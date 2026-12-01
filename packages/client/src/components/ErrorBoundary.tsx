@@ -63,27 +63,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
-        <div className="w-full max-w-md rounded-lg border border-triage-red-line bg-surface p-5">
+        <div className="w-full max-w-md rounded-3xl border border-slate-100 border-l-[5px] border-l-red-600 bg-white p-6 shadow-xl shadow-slate-900/5">
           <div className="flex items-start gap-3">
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-triage-red-bg text-triage-red"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-sm"
             >
               <AlertTriangleIcon className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-base font-semibold text-ink">This screen stopped responding</h1>
-              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+              <h1 className="text-base font-bold text-slate-900">This screen stopped responding</h1>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">
                 The app hit an unexpected error. Records already saved on this device are safe.
               </p>
             </div>
           </div>
 
-          <p className="mt-4 break-words rounded border border-line-soft bg-canvas px-3 py-2 text-xs text-ink-muted">
+          <p className="mt-4 break-words rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700">
             {error.message || error.name}
           </p>
 
-          <p className="mt-2 text-2xs uppercase tracking-wide text-ink-subtle">
+          <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">
             Build {buildLabel()}
           </p>
 

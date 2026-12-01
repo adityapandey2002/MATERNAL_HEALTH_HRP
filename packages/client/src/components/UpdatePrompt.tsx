@@ -101,9 +101,9 @@ export function UpdatePrompt() {
     if (!appUpdate || !downloadUrl) return null;
 
     return (
-      <output className="fixed inset-x-4 bottom-16 z-50 mx-auto block max-w-md rounded-lg border border-info-line bg-info-bg px-4 py-3 shadow-lg lg:bottom-4">
-        <p className="text-sm font-semibold text-ink">Update available (v{appUpdate.version})</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+      <output className="fixed inset-x-4 bottom-20 z-50 mx-auto block max-w-md rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50 px-4 py-3.5 shadow-xl lg:bottom-4">
+        <p className="text-sm font-bold text-teal-950">Update available (v{appUpdate.version})</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
           A newer version is ready. Tap to download, then install the APK. Records on this device
           are kept.
         </p>
@@ -133,9 +133,9 @@ export function UpdatePrompt() {
   if (!swReady) return null;
 
   return (
-    <output className="fixed inset-x-4 bottom-16 z-50 mx-auto block max-w-md rounded-lg border border-info-line bg-info-bg px-4 py-3 shadow-lg lg:bottom-4">
-      <p className="text-sm font-semibold text-ink">A new version is ready</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+    <output className="fixed inset-x-4 bottom-20 z-50 mx-auto block max-w-md rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50 px-4 py-3.5 shadow-xl lg:bottom-4">
+      <p className="text-sm font-bold text-teal-950">A new version is ready</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
         Reload when you are not in the middle of a form. Records saved on this device are kept.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">

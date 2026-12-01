@@ -153,7 +153,7 @@ export default function NewVisitPage() {
   useEffect(() => {
     if (!patient) return;
     const weeks = gestationalAgeWeeks(patient);
-    if (weeks !== null) setGestationalWeeks(weeks);
+    if (weeks !== null) setGestationalWeeks(Math.min(45, Math.max(0, Math.round(weeks))));
   }, [patient]);
 
   // A visit form with any clinical value entered is worth a confirmation before
@@ -241,11 +241,11 @@ export default function NewVisitPage() {
 
       {createMutation.isError && (
         <div
-          className="rounded border border-triage-red-line bg-triage-red-bg px-4 py-3"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 shadow-sm"
           role="alert"
           aria-live="polite"
         >
-          <p className="text-sm font-medium text-triage-red">
+          <p className="text-sm font-bold text-red-800">
             Could not save the visit. Check the details and try again.
           </p>
         </div>
@@ -253,7 +253,7 @@ export default function NewVisitPage() {
 
       <form onSubmit={handleSubmit} className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <Panel>
+          <Panel className="border-l-[5px] border-l-teal-600">
             <PanelHeader
               title="Visit details"
               description="Contact number, gestational age and date"
@@ -306,11 +306,11 @@ export default function NewVisitPage() {
             </PanelBody>
           </Panel>
 
-          <Panel>
+          <Panel className="border-l-[5px] border-l-emerald-500">
             <PanelHeader
               title="Vitals"
               description="Leave a field blank when it was not measured"
-              action={<ActivityIcon className="h-4 w-4 text-ink-subtle" />}
+              action={<ActivityIcon className="h-4 w-4 text-emerald-600" />}
             />
             <PanelBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {VITALS.map((v) => (
@@ -336,7 +336,7 @@ export default function NewVisitPage() {
             </PanelBody>
           </Panel>
 
-          <Panel>
+          <Panel className="border-l-[5px] border-l-rose-500">
             <PanelHeader
               title="Danger signs observed"
               description="Select every sign present at this contact"
@@ -344,7 +344,7 @@ export default function NewVisitPage() {
                 dangerSigns.length > 0 ? (
                   <span className="badge badge-red">{dangerSigns.length} selected</span>
                 ) : (
-                  <AlertTriangleIcon className="h-4 w-4 text-ink-subtle" />
+                  <AlertTriangleIcon className="h-4 w-4 text-rose-500" />
                 )
               }
             />
@@ -353,19 +353,19 @@ export default function NewVisitPage() {
                 {DANGER_SIGNS.map((s) => (
                   <label
                     key={s.value}
-                    className={`flex min-h-touch cursor-pointer items-center gap-3 rounded border px-3 py-2 text-sm transition-colors ${
+                    className={`flex min-h-touch cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-all active:scale-[0.98] ${
                       dangerSigns.includes(s.value)
-                        ? "border-triage-red-line bg-triage-red-bg text-triage-red"
-                        : "border-line bg-surface text-ink-muted hover:bg-canvas"
+                        ? "border-rose-500 bg-gradient-to-r from-rose-50 to-red-50 text-rose-900 shadow-sm"
+                        : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={dangerSigns.includes(s.value)}
                       onChange={() => toggleDangerSign(s.value)}
-                      className="h-4 w-4 shrink-0 rounded-sm border-line-strong text-triage-red-solid focus:ring-triage-red-line"
+                      className="h-4 w-4 shrink-0 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
                     />
-                    <span className="font-medium">{s.label}</span>
+                    <span className="font-semibold">{s.label}</span>
                   </label>
                 ))}
               </div>
@@ -374,49 +374,57 @@ export default function NewVisitPage() {
         </div>
 
         <div className="space-y-4">
-          <Panel>
+          <Panel className="border-l-[5px] border-l-indigo-500">
             <PanelHeader
               title="Supplements"
               description="Given at this contact"
-              action={<DropletIcon className="h-4 w-4 text-ink-subtle" />}
+              action={<DropletIcon className="h-4 w-4 text-indigo-500" />}
             />
             <PanelBody className="space-y-2">
               {SUPPLEMENTS.map((s) => (
                 <label
                   key={s.key}
-                  className="flex min-h-touch cursor-pointer items-center justify-between gap-3 rounded border border-line px-3 py-2 text-sm font-medium text-ink-muted hover:bg-canvas"
+                  className={`flex min-h-touch cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all active:scale-[0.98] ${
+                    supplements[s.key]
+                      ? "border-teal-500 bg-gradient-to-r from-teal-50 to-emerald-50 text-teal-950 shadow-sm"
+                      : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100"
+                  }`}
                 >
                   {s.label}
                   <input
                     type="checkbox"
                     checked={supplements[s.key] ?? false}
                     onChange={() => toggleSupplement(s.key)}
-                    className="h-4 w-4 shrink-0 rounded-sm border-line-strong text-primary focus:ring-primary-ring"
+                    className="h-4 w-4 shrink-0 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
                   />
                 </label>
               ))}
             </PanelBody>
           </Panel>
 
-          <Panel>
+          <Panel className="border-l-[5px] border-l-red-600">
             <PanelHeader
               title="Referral"
               description="Escalate to a higher facility"
-              action={<ClipboardIcon className="h-4 w-4 text-ink-subtle" />}
+              action={<ClipboardIcon className="h-4 w-4 text-red-500" />}
             />
             <PanelBody className="space-y-4">
               <label
                 htmlFor="visit-referred"
-                className="flex min-h-touch cursor-pointer items-center gap-3 rounded border border-line px-3 py-2 hover:bg-canvas"
+                className={`flex min-h-touch cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-all active:scale-[0.98] ${
+                  referred
+                    ? "border-red-500 bg-gradient-to-r from-red-50 to-rose-50 text-red-950 shadow-sm"
+                    : "border-slate-200 bg-slate-50/70 text-slate-800 hover:bg-slate-100"
+                }`}
               >
                 <input
                   id="visit-referred"
                   type="checkbox"
                   checked={referred}
                   onChange={(e) => setReferred(e.target.checked)}
-                  className="h-4 w-4 shrink-0 rounded-sm border-line-strong text-primary focus:ring-primary-ring"
+                  className="h-4 w-4 shrink-0 rounded border-slate-300 text-red-600 focus:ring-red-500"
                 />
-                <span className="text-sm font-medium text-ink">Refer to higher facility</span>
+                <span className="text-sm font-semibold">Refer to higher facility</span>
               </label>
               {referred && (
                 <div>
@@ -478,23 +486,23 @@ export default function NewVisitPage() {
 
 function PatientStrip({ patient }: { patient: Patient }) {
   return (
-    <div className="panel flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-teal-100/90 bg-gradient-to-r from-teal-50 via-cyan-50 to-blue-50 px-4 py-3 shadow-sm">
       <RiskBadge level={patient.riskLevel} size="sm" />
-      <span className="tnum text-sm text-ink-muted">
-        <span className="text-ink-subtle">GA </span>
+      <span className="tnum text-sm font-semibold text-teal-950">
+        <span className="font-medium text-teal-700">GA </span>
         {gaLabel(patient)}
       </span>
-      <span className="tnum text-sm text-ink-muted">
-        <span className="text-ink-subtle">
+      <span className="tnum text-sm font-semibold text-teal-950">
+        <span className="text-teal-700">
           G{patient.gravida}P{patient.para}A{patient.abortions}
         </span>
       </span>
-      <span className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
-        <PhoneIcon className="h-3.5 w-3.5 text-ink-subtle" />
+      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700">
+        <PhoneIcon className="h-3.5 w-3.5 text-teal-700" />
         {patient.phone ?? "No phone"}
       </span>
-      <span className="text-sm text-ink-subtle">{villageLabel(patient)}</span>
-      {patient.ashaName && <span className="text-sm text-ink-subtle">ASHA {patient.ashaName}</span>}
+      <span className="text-sm font-medium text-slate-600">{villageLabel(patient)}</span>
+      {patient.ashaName && <span className="text-sm text-slate-600">ASHA {patient.ashaName}</span>}
     </div>
   );
 }

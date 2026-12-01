@@ -3,19 +3,28 @@ import type { ReactNode } from "react";
 type Tone = "neutral" | "primary" | "red" | "amber" | "green";
 
 const toneClasses: Record<Tone, string> = {
-  neutral: "text-ink",
-  primary: "text-primary",
-  red: "text-triage-red",
-  amber: "text-triage-amber",
-  green: "text-triage-green",
+  neutral: "text-slate-900",
+  primary: "text-[#095751]",
+  red: "text-rose-700",
+  amber: "text-amber-700",
+  green: "text-emerald-700",
 };
 
 const iconToneClasses: Record<Tone, string> = {
-  neutral: "bg-canvas text-ink-subtle",
-  primary: "bg-primary-light text-primary-dark",
-  red: "bg-triage-red-bg text-triage-red",
-  amber: "bg-triage-amber-bg text-triage-amber",
-  green: "bg-triage-green-bg text-triage-green",
+  neutral: "bg-slate-100 text-slate-600",
+  primary: "bg-gradient-to-br from-[#0d7a73] to-[#044c48] text-white shadow-sm shadow-teal-900/20",
+  red: "bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-sm shadow-rose-900/20",
+  amber: "bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-900/20",
+  green:
+    "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-900/20",
+};
+
+const stripeToneClasses: Record<Tone, string> = {
+  neutral: "border-l-slate-400",
+  primary: "border-l-teal-600",
+  red: "border-l-rose-500",
+  amber: "border-l-amber-500",
+  green: "border-l-emerald-500",
 };
 
 interface StatTileProps {
@@ -38,23 +47,25 @@ export function StatTile({
   compact = false,
 }: StatTileProps) {
   return (
-    <div className="panel flex items-start gap-3 p-3 sm:p-4">
+    <div
+      className={`flex items-start gap-3 rounded-2xl border border-slate-100 border-l-[5px] bg-white p-3.5 shadow-sm transition-shadow hover:shadow-md sm:p-4 ${stripeToneClasses[tone]}`}
+    >
       {icon ? (
         <span
           aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded ${iconToneClasses[tone]}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconToneClasses[tone]}`}
         >
           {icon}
         </span>
       ) : null}
       <div className="min-w-0">
-        <p className="text-xs font-medium text-ink-subtle">{label}</p>
+        <p className="text-xs font-bold text-slate-600">{label}</p>
         <p
-          className={`tnum mt-0.5 font-semibold leading-tight ${compact ? "text-lg" : "text-2xl"} ${toneClasses[tone]}`}
+          className={`tnum mt-0.5 font-extrabold leading-tight ${compact ? "text-lg" : "text-2xl"} ${toneClasses[tone]}`}
         >
           {value}
         </p>
-        {hint ? <p className="mt-0.5 text-2xs text-ink-subtle">{hint}</p> : null}
+        {hint ? <p className="mt-0.5 text-[11px] font-medium text-slate-500">{hint}</p> : null}
       </div>
     </div>
   );

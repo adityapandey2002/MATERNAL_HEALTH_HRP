@@ -86,10 +86,10 @@ export function Pagination({
 
   return (
     <nav
-      className="flex flex-col gap-2 border-t border-line-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-2 rounded-b-2xl border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
       aria-label="Pagination"
     >
-      <p className="tnum text-2xs text-ink-subtle">
+      <p className="tnum text-xs font-medium text-slate-500">
         Showing {start}–{end} of {total}
       </p>
       <div className="flex gap-2">
