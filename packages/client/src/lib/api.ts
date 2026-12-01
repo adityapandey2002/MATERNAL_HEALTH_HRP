@@ -20,6 +20,7 @@ import type {
   SyncResponse,
   UpdateFollowUp,
   UpdateStaff,
+  UpsertFollowUpStatus,
   User,
   Visit,
   VisitFilter,
@@ -325,6 +326,11 @@ export const api = {
       update: (id: string, data: UpdateFollowUp) =>
         request<FollowUpListItem>(`/hrp/follow-ups/${id}`, {
           method: "PATCH",
+          body: JSON.stringify(data),
+        }),
+      upsertStatus: (data: UpsertFollowUpStatus) =>
+        request<FollowUpListItem>("/hrp/follow-ups/status", {
+          method: "POST",
           body: JSON.stringify(data),
         }),
       dispatch: (data: DispatchFollowUp) =>

@@ -41,7 +41,13 @@ export function useUserRole(): UserRole {
  */
 export function useCanWriteClinical(): boolean {
   const role = useUserRole();
-  return role === "ANM" || role === "CHO" || role === "HRP_HELPDESK_BLOCK" || role === "BHM";
+  return (
+    role === "ANM" ||
+    role === "CHO" ||
+    role === "HRP_HELPDESK_BLOCK" ||
+    role === "BHM" ||
+    role === "HRP_HELPDESK_DISTRICT"
+  );
 }
 
 /** True when the current role uses the field (mobile-first) app. */

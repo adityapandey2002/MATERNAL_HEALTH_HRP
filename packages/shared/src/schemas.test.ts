@@ -15,6 +15,7 @@ import {
   SyncVisitSchema,
   UpdatePatientSchema,
   UpdateVisitSchema,
+  UpsertFollowUpStatusSchema,
   VisitFilterSchema,
   apiSchemas,
 } from "./schemas.js";
@@ -424,7 +425,18 @@ describe("apiSchemas", () => {
   it("exposes the schemas used by the routes", () => {
     expect(apiSchemas.patient.create).toBe(CreatePatientSchema);
     expect(apiSchemas.visit.create).toBe(CreateVisitSchema);
+    expect(apiSchemas.followUp.upsertStatus).toBe(UpsertFollowUpStatusSchema);
     expect(apiSchemas.auth.login).toBe(LoginSchema);
     expect(apiSchemas.pagination).toBe(PaginationSchema);
+  });
+
+  it("validates UpsertFollowUpStatusSchema payloads", () => {
+    const parsed = UpsertFollowUpStatusSchema.parse({
+      patientId: "11111111-1111-4111-8111-111111111111",
+      status: "NOT_REACHABLE",
+      fcmAdministered: true,
+    });
+    expect(parsed.status).toBe("NOT_REACHABLE");
+    expect(parsed.fcmAdministered).toBe(true);
   });
 });

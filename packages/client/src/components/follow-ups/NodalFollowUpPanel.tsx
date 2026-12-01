@@ -38,7 +38,9 @@ type StatusFilter = HrpFollowUpStatus | "ALL";
 type StageFilter = HrpFollowUpTrack | "ALL";
 
 interface UpdateStatusVariables {
-  followUpId: string;
+  followUpId: string | null;
+  patientId: string;
+  patientName: string;
   status: HrpFollowUpStatus;
   fcmAdministered?: boolean;
 }
@@ -114,42 +116,90 @@ export default function NodalFollowUpPanel() {
   const loading = recordsLoading || patientsLoading;
 
   const statusMutation = useMutation({
-    mutationFn: ({ followUpId, status, fcmAdministered }: UpdateStatusVariables) =>
-      api.hrp.followUps.update(followUpId, { status, fcmAdministered }),
-    onMutate: async ({ followUpId, status, fcmAdministered }) => {
+    mutationFn: ({ followUpId, patientId, status, fcmAdministered }: UpdateStatusVariables) =>
+      followUpId
+        ? api.hrp.followUps.update(followUpId, { status, fcmAdministered })
+        : api.hrp.followUps.upsertStatus({ patientId, status, fcmAdministered }),
+    onMutate: async ({ followUpId, patientId, status, fcmAdministered }) => {
+      setSavedNotice(null);
       await queryClient.cancelQueries({ queryKey: ["hrp", "follow-ups", "nodal-panel"] });
+      await queryClient.cancelQueries({ queryKey: ["patients", "follow-ups"] });
       const previous = queryClient.getQueryData(["hrp", "follow-ups", "nodal-panel"]);
+      const previousPatients = queryClient.getQueryData(["patients", "follow-ups"]);
       const me = getCachedSession()?.user ?? null;
       const now = new Date().toISOString();
-      queryClient.setQueryData(["hrp", "follow-ups", "nodal-panel"], (old: unknown) => {
-        if (!old || typeof old !== "object") return old;
-        const previousData = (old as { data?: unknown[] }).data;
-        if (!Array.isArray(previousData)) return old;
-        return {
-          ...old,
-          data: previousData.map((row) => {
-            if (!row || typeof row !== "object" || (row as { id?: unknown }).id !== followUpId) {
-              return row;
-            }
-            const record = row as Record<string, unknown>;
-            return {
-              ...record,
-              status,
-              ...(fcmAdministered !== undefined ? { fcmAdministered } : {}),
-              completedAt: status === "COMPLETE" ? now : null,
-              completedByUserId: status === "COMPLETE" ? (me?.id ?? null) : null,
-              completedByName: status === "COMPLETE" ? (me?.name ?? null) : null,
-              completedByRole: status === "COMPLETE" ? (me?.role ?? null) : null,
-              updatedAt: now,
-            };
-          }),
-        };
-      });
-      return { previous };
+
+      if (followUpId) {
+        queryClient.setQueryData(["hrp", "follow-ups", "nodal-panel"], (old: unknown) => {
+          if (!old || typeof old !== "object") return old;
+          const previousData = (old as { data?: unknown[] }).data;
+          if (!Array.isArray(previousData)) return old;
+          return {
+            ...old,
+            data: previousData.map((row) => {
+              if (!row || typeof row !== "object" || (row as { id?: unknown }).id !== followUpId) {
+                return row;
+              }
+              const record = row as Record<string, unknown>;
+              return {
+                ...record,
+                status,
+                ...(fcmAdministered !== undefined ? { fcmAdministered } : {}),
+                completedAt: status === "COMPLETE" ? now : null,
+                completedByUserId: status === "COMPLETE" ? (me?.id ?? null) : null,
+                completedByName: status === "COMPLETE" ? (me?.name ?? null) : null,
+                completedByRole: status === "COMPLETE" ? (me?.role ?? null) : null,
+                updatedAt: now,
+              };
+            }),
+          };
+        });
+      } else {
+        queryClient.setQueryData(["patients", "follow-ups"], (old: unknown) => {
+          if (!old || typeof old !== "object") return old;
+          const previousData = (old as { data?: unknown[] }).data;
+          if (!Array.isArray(previousData)) return old;
+          return {
+            ...old,
+            data: previousData.map((row) => {
+              if (!row || typeof row !== "object" || (row as { id?: unknown }).id !== patientId) {
+                return row;
+              }
+              return {
+                ...(row as Record<string, unknown>),
+                followUpStatus: status,
+                updatedAt: now,
+              };
+            }),
+          };
+        });
+      }
+
+      return { previous, previousPatients };
+    },
+    onSuccess: (_data, variables) => {
+      if (variables.fcmAdministered !== undefined) {
+        setSavedNotice(
+          variables.fcmAdministered
+            ? `FCM marked administered for ${variables.patientName}.`
+            : `FCM status cleared for ${variables.patientName}.`
+        );
+      } else if (variables.status === "COMPLETE") {
+        setSavedNotice(
+          `Follow-up completed for ${variables.patientName}. The next 15-day cycle is scheduled.`
+        );
+      } else {
+        setSavedNotice(
+          `Follow-up status updated to ${getHrpStatusLabel(variables.status)} for ${variables.patientName}.`
+        );
+      }
     },
     onError: (_error, _variables, context) => {
       if (context?.previous !== undefined) {
         queryClient.setQueryData(["hrp", "follow-ups", "nodal-panel"], context.previous);
+      }
+      if (context?.previousPatients !== undefined) {
+        queryClient.setQueryData(["patients", "follow-ups"], context.previousPatients);
       }
     },
     onSettled: () => {
@@ -163,14 +213,19 @@ export default function NodalFollowUpPanel() {
       setRecordModalRow(row);
       return;
     }
-    if (!row.followUpId) return;
-    statusMutation.mutate({ followUpId: row.followUpId, status });
+    statusMutation.mutate({
+      followUpId: row.followUpId,
+      patientId: row.patientId,
+      patientName: row.patientName,
+      status,
+    });
   };
 
   const toggleFcm = (row: FollowUpRow, fcmAdministered: boolean) => {
-    if (!row.followUpId) return;
     statusMutation.mutate({
       followUpId: row.followUpId,
+      patientId: row.patientId,
+      patientName: row.patientName,
       status: row.status,
       fcmAdministered,
     });
@@ -227,7 +282,9 @@ export default function NodalFollowUpPanel() {
           role="alert"
         >
           <p className="text-sm font-bold text-red-800">
-            Could not save that status change. The audit entry was not written.
+            {statusMutation.error instanceof Error && statusMutation.error.message
+              ? `Could not save that status change: ${statusMutation.error.message}`
+              : "Could not save that status change. The audit entry was not written."}
           </p>
         </div>
       ) : null}
@@ -458,7 +515,7 @@ function NodalMobileCard({
               type="checkbox"
               className="h-4 w-4 rounded border-teal-400 text-teal-600 focus:ring-teal-500"
               checked={row.fcmAdministered === true}
-              disabled={!row.followUpId || isPending}
+              disabled={isPending}
               onChange={(e) => onToggleFcm(row, e.target.checked)}
             />
             <span>FCM Administered</span>
@@ -621,7 +678,7 @@ function NodalDesktopRow({
                 type="checkbox"
                 className="h-3.5 w-3.5 rounded border-line text-primary focus:ring-primary-ring"
                 checked={row.fcmAdministered === true}
-                disabled={!row.followUpId || isPending}
+                disabled={isPending}
                 onChange={(e) => onToggleFcm(row, e.target.checked)}
               />
               <span>FCM Administered</span>

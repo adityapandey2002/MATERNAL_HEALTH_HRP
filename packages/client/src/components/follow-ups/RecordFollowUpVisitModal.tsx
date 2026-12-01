@@ -328,7 +328,9 @@ export function RecordFollowUpVisitModal({
               className="rounded-xl border border-triage-red-line bg-triage-red-bg p-3.5 text-sm text-triage-red"
               role="alert"
             >
-              Could not save the visit record. Please check the values and retry.
+              {submitMutation.error instanceof Error && submitMutation.error.message
+                ? `Could not save the visit record. Please check the values and retry. (${submitMutation.error.message})`
+                : "Could not save the visit record. Please check the values and retry."}
             </div>
           ) : null}
 

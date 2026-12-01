@@ -295,6 +295,10 @@ export const UpdateFollowUpSchema = z.object({
   fcmAdministered: z.boolean().nullable().optional(),
 });
 
+export const UpsertFollowUpStatusSchema = UpdateFollowUpSchema.extend({
+  patientId: z.string().uuid(),
+});
+
 export const FollowUpFilterSchema = z.object({
   status: z.enum(["COMPLETE", "PENDING", "NOT_REACHABLE"]).optional(),
   track: z.enum(["BLOCK_15_DAY", "FIELD_15_DAY"]).optional(),
@@ -326,6 +330,7 @@ export const FieldLevelDeactivateSchema = z.object({
 
 export type CreateFollowUp = z.infer<typeof CreateFollowUpSchema>;
 export type UpdateFollowUp = z.infer<typeof UpdateFollowUpSchema>;
+export type UpsertFollowUpStatus = z.infer<typeof UpsertFollowUpStatusSchema>;
 export type FollowUpFilter = z.infer<typeof FollowUpFilterSchema>;
 export type ScheduleFollowUp = z.infer<typeof ScheduleFollowUpSchema>;
 export type NodalDashboardParams = z.infer<typeof NodalDashboardSchema>;
@@ -492,6 +497,7 @@ export const apiSchemas = {
   followUp: {
     create: CreateFollowUpSchema,
     update: UpdateFollowUpSchema,
+    upsertStatus: UpsertFollowUpStatusSchema,
     filter: FollowUpFilterSchema,
     schedule: ScheduleFollowUpSchema,
     dispatch: DispatchFollowUpSchema,

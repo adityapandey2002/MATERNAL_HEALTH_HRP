@@ -49,6 +49,7 @@ import {
 import type { LocalPatient, LocalVisit } from "../lib/db/local-db";
 import { toPatient, toVisit, useLocalReferrals } from "../lib/db/queries";
 import { patientRepo, visitRepo } from "../lib/db/repositories";
+import { isFieldRole } from "../lib/nav";
 import { useCanWriteClinical } from "../lib/session";
 import { getCachedSession } from "../lib/session-cache";
 import { enqueueOp } from "../lib/sync/queue";
@@ -141,6 +142,35 @@ function resolveVisits(
   }
   return [...byId.values()];
 }
+function formatSaveError(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : "Could not save the changes. Check the details and try again.";
+}
+
+async function submitPatientChange({
+  isNew,
+  id,
+  patient,
+  user,
+  data,
+}: {
+  isNew: boolean;
+  id: string;
+  patient: Patient | undefined;
+  user: User;
+  data: CreatePatient | UpdatePatient;
+}): Promise<Patient> {
+  if (isNew) {
+    return api.patients.create(data as CreatePatient);
+  }
+  if (!isFieldRole(user.role)) {
+    return api.patients.update(id, data as Partial<CreatePatient>);
+  }
+  await persistPatientUpdate(patient, data as UpdatePatient, id);
+  return { id } as Patient;
+}
+
 export default function PatientDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -180,14 +210,17 @@ export default function PatientDetailPage() {
       if (!user) {
         throw new Error("Sign in once with a connection before editing offline.");
       }
-      if (isNew) {
-        return api.patients.create(data as CreatePatient);
-      }
-      await persistPatientUpdate(patient, data as UpdatePatient, id ?? "");
-      return { id: id ?? "" } as Patient;
+      return submitPatientChange({
+        isNew,
+        id: id ?? "",
+        patient,
+        user,
+        data,
+      });
     },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["patients"] });
+      queryClient.invalidateQueries({ queryKey: ["hrp"] });
       if (isNew) navigate(`/patients/${saved.id}`);
       else setEditing(false);
     },
@@ -526,7 +559,7 @@ export default function PatientDetailPage() {
                   role="alert"
                 >
                   <p className="text-sm font-medium text-triage-red">
-                    Could not save the changes. Check the details and try again.
+                    {formatSaveError(saveMutation.error)}
                   </p>
                 </div>
               )}

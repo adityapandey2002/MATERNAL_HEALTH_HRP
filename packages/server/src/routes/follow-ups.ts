@@ -1,10 +1,16 @@
-import { anemiaGradeFromHb, nextHrpFollowUpDate } from "@hrp/shared";
+import {
+  type ReferralFacilityType,
+  anemiaGradeFromHb,
+  nextHrpFollowUpDate,
+  scheduleFollowUp,
+} from "@hrp/shared";
 import {
   CreateFollowUpSchema,
   DispatchFollowUpSchema,
   FollowUpFilterSchema,
   RecordFollowUpVisitSchema,
   UpdateFollowUpSchema,
+  UpsertFollowUpStatusSchema,
 } from "@hrp/shared/schemas";
 import type {
   CreateFollowUp,
@@ -13,9 +19,10 @@ import type {
   FollowUpListItem,
   RecordFollowUpVisit,
   UpdateFollowUp,
+  UpsertFollowUpStatus,
 } from "@hrp/shared/schemas";
 import type { FastifyPluginAsync } from "fastify";
-import { type Insertable, type Updateable, sql } from "kysely";
+import { type Insertable, type Kysely, type Updateable, sql } from "kysely";
 import { z } from "zod";
 import { assertCan } from "../authz/policy.js";
 import {
@@ -28,7 +35,11 @@ import type { DB, FollowUpRow } from "../db/types.js";
 import { parsePagination } from "../lib/pagination.js";
 import { serializeFollowUp, serializeVisit } from "../lib/serializers.js";
 import { validateBody, validateQuery } from "../lib/validate.js";
-import { followUpLevelForRole, nextFieldFollowUpValues } from "../services/hrp-follow-up.js";
+import {
+  followUpLevelForRole,
+  nextFieldFollowUpValues,
+  resolveInitialFollowUpOwner,
+} from "../services/hrp-follow-up.js";
 import { recalculatePatientRisk } from "../services/risk.js";
 
 const SORTABLE_COLUMNS = ["scheduled_date", "created_at", "status"] as const;
@@ -348,7 +359,7 @@ export const followUpRoutes: FastifyPluginAsync = async (app) => {
             "in",
             patients.map((patient) => patient.id)
           )
-          .where("status", "=", "PENDING")
+          .where("status", "in", ["PENDING", "NOT_REACHABLE"])
           .orderBy("scheduled_date", "asc")
           .execute();
 
@@ -373,7 +384,10 @@ export const followUpRoutes: FastifyPluginAsync = async (app) => {
                   assigned_by_user_id: actor.userId,
                   level,
                   track: "FIELD_15_DAY",
+                  status: "PENDING",
                   scheduled_date: scheduledDate,
+                  completed_at: null,
+                  completed_by_user_id: null,
                   notes: data.notes ?? null,
                   updated_at: now,
                 })
@@ -400,6 +414,21 @@ export const followUpRoutes: FastifyPluginAsync = async (app) => {
               .executeTakeFirstOrThrow()
           );
         }
+
+        await trx
+          .updateTable("patients")
+          .set({
+            follow_up_track: "FIELD_15_DAY",
+            follow_up_scheduled_date: scheduledDate,
+            follow_up_status: "PENDING",
+            updated_at: now,
+          })
+          .where(
+            "id",
+            "in",
+            patients.map((patient) => patient.id)
+          )
+          .execute();
 
         return result;
       });
@@ -625,6 +654,97 @@ export const followUpRoutes: FastifyPluginAsync = async (app) => {
   );
 
   /* ------------------------------------------------------------------ *
+   *  POST /api/hrp/follow-ups/status — ensure & update patient cycle   *
+   *  Used when a woman on the shared line list has no follow-up row    *
+   *  yet, so block and district staff can still update status / FCM.   *
+   * ------------------------------------------------------------------ */
+  app.post(
+    "/status",
+    { preValidation: validateBody(UpsertFollowUpStatusSchema) },
+    async (request, reply) => {
+      const data = request.body as UpsertFollowUpStatus;
+      const actor = request.actor;
+
+      const patient = await db
+        .selectFrom("patients")
+        .innerJoin("facilities", "facilities.id", "patients.facility_id")
+        .select([
+          "patients.id as id",
+          "patients.is_hrp as is_hrp",
+          "patients.referred as referred",
+          "patients.referral_facility_type as referral_facility_type",
+          "patients.registered_by as registered_by",
+          "patients.follow_up_scheduled_date as follow_up_scheduled_date",
+          "facilities.path as facility_path",
+        ])
+        .where("patients.id", "=", data.patientId)
+        .executeTakeFirst();
+      if (!patient) return reply.code(404).send({ message: "Patient not found" });
+
+      assertCan(actor, "followup:manage", {
+        type: "facility",
+        facilityPath: patient.facility_path,
+      });
+
+      const now = new Date();
+      const result = await db.transaction().execute(async (trx) => {
+        let target = await trx
+          .selectFrom("follow_ups")
+          .selectAll("follow_ups")
+          .where("patient_id", "=", data.patientId)
+          .where("status", "!=", "COMPLETE")
+          .orderBy("scheduled_date", "asc")
+          .executeTakeFirst();
+
+        if (!target) {
+          target = await trx
+            .selectFrom("follow_ups")
+            .selectAll("follow_ups")
+            .where("patient_id", "=", data.patientId)
+            .orderBy("scheduled_date", "desc")
+            .executeTakeFirst();
+        }
+
+        if (!target) {
+          const schedule = scheduleFollowUp({ referred: patient.referred }, now);
+          const owner = await resolveInitialFollowUpOwner(trx, {
+            facilityPath: patient.facility_path,
+            actor: { userId: actor.userId, role: actor.role },
+            track: schedule.track,
+            referralFacilityType: patient.referral_facility_type as ReferralFacilityType | null,
+          });
+          target = await trx
+            .insertInto("follow_ups")
+            .values({
+              patient_id: patient.id,
+              assigned_to_user_id: owner.userId,
+              assigned_by_user_id: actor.userId,
+              level: owner.level,
+              track: schedule.track,
+              status: "PENDING",
+              scheduled_date: patient.follow_up_scheduled_date ?? schedule.scheduledDate,
+              created_at: now,
+              updated_at: now,
+            })
+            .returningAll()
+            .executeTakeFirstOrThrow();
+        }
+
+        return applyFollowUpStatusUpdate(trx, {
+          existing: target,
+          patientIsHrp: patient.is_hrp,
+          patientRegisteredBy: patient.registered_by,
+          actorUserId: actor.userId,
+          data,
+          now,
+        });
+      });
+
+      return serializeFollowUp(result);
+    }
+  );
+
+  /* ------------------------------------------------------------------ *
    *  PATCH /api/hrp/follow-ups/:id — update follow-up status           *
    *  Completing a cycle starts the next 15-day field cycle for an HRP. *
    * ------------------------------------------------------------------ */
@@ -655,86 +775,111 @@ export const followUpRoutes: FastifyPluginAsync = async (app) => {
       });
 
       const now = new Date();
-      const completedAtRaw = data.completedAt ? new Date(data.completedAt) : now;
-      // Clamp to a sane window so a bad clock can't backdate or future-date a cycle.
-      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      const completedAt =
-        completedAtRaw < thirtyDaysAgo
-          ? thirtyDaysAgo
-          : completedAtRaw > now
-            ? now
-            : completedAtRaw;
-
-      const result = await db.transaction().execute(async (trx) => {
-        const baseNotes = data.notes !== undefined ? data.notes : existing.notes;
-        const finalNotes = computeFollowUpNotes(baseNotes, data.fcmAdministered);
-
-        const setClause: Updateable<DB["follow_ups"]> = {
-          status: data.status,
-          updated_at: now,
-          ...(finalNotes !== existing.notes ? { notes: finalNotes } : {}),
-          ...(data.fcmAdministered !== undefined ? { fcm_administered: data.fcmAdministered } : {}),
-          ...(data.status === "COMPLETE"
-            ? { completed_at: completedAt, completed_by_user_id: request.actor.userId }
-            : {}),
-        };
-
-        const updated = await trx
-          .updateTable("follow_ups")
-          .set(setClause)
-          .where("id", "=", id)
-          .returningAll()
-          .executeTakeFirstOrThrow();
-
-        if (
-          data.status !== "COMPLETE" ||
-          existing.status === "COMPLETE" ||
-          !existing.patient_is_hrp
-        ) {
-          return updated;
-        }
-
-        // Do not stack a second open cycle on a woman who already has one.
-        const otherOpen = await trx
-          .selectFrom("follow_ups")
-          .select("id")
-          .where("patient_id", "=", existing.patient_id)
-          .where("status", "!=", "COMPLETE")
-          .where("id", "!=", id)
-          .executeTakeFirst();
-
-        if (otherOpen) return updated;
-
-        const registrant = await trx
-          .selectFrom("users")
-          .select(["id", "role"])
-          .where("id", "=", existing.patient_registered_by)
-          .executeTakeFirst();
-
-        const next = nextFieldFollowUpValues({
-          patientId: existing.patient_id,
-          registrantUserId: registrant?.id ?? request.actor.userId,
-          registrantRole: registrant?.role ?? null,
-          assignedByUserId: request.actor.userId,
-          completedAt: completedAt,
-        });
-
-        await trx.insertInto("follow_ups").values(next).execute();
-        await trx
-          .updateTable("patients")
-          .set({
-            follow_up_track: next.track,
-            follow_up_scheduled_date: next.scheduled_date,
-            follow_up_status: "PENDING",
-            updated_at: now,
-          })
-          .where("id", "=", existing.patient_id)
-          .execute();
-
-        return updated;
-      });
+      const result = await db.transaction().execute((trx) =>
+        applyFollowUpStatusUpdate(trx, {
+          existing,
+          patientIsHrp: existing.patient_is_hrp,
+          patientRegisteredBy: existing.patient_registered_by,
+          actorUserId: request.actor.userId,
+          data,
+          now,
+        })
+      );
 
       return serializeFollowUp(result);
     }
   );
 };
+
+async function applyFollowUpStatusUpdate(
+  trx: Kysely<DB>,
+  input: {
+    existing: FollowUpRow;
+    patientIsHrp: boolean;
+    patientRegisteredBy: string;
+    actorUserId: string;
+    data: UpdateFollowUp;
+    now: Date;
+  }
+): Promise<FollowUpRow> {
+  const { existing, patientIsHrp, patientRegisteredBy, actorUserId, data, now } = input;
+  const completedAtRaw = data.completedAt ? new Date(data.completedAt) : now;
+  // Clamp to a sane window so a bad clock can't backdate or future-date a cycle.
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const completedAt =
+    completedAtRaw < thirtyDaysAgo ? thirtyDaysAgo : completedAtRaw > now ? now : completedAtRaw;
+
+  const baseNotes = data.notes !== undefined ? data.notes : existing.notes;
+  const finalNotes = computeFollowUpNotes(baseNotes, data.fcmAdministered);
+
+  const setClause: Updateable<DB["follow_ups"]> = {
+    status: data.status,
+    updated_at: now,
+    ...(finalNotes !== existing.notes ? { notes: finalNotes } : {}),
+    ...(data.fcmAdministered !== undefined ? { fcm_administered: data.fcmAdministered } : {}),
+    ...(data.status === "COMPLETE"
+      ? { completed_at: completedAt, completed_by_user_id: actorUserId }
+      : { completed_at: null, completed_by_user_id: null }),
+  };
+
+  const updated = await trx
+    .updateTable("follow_ups")
+    .set(setClause)
+    .where("id", "=", existing.id)
+    .returningAll()
+    .executeTakeFirstOrThrow();
+
+  if (data.status === "COMPLETE" && existing.status !== "COMPLETE" && patientIsHrp) {
+    // Do not stack a second open cycle on a woman who already has one.
+    const otherOpen = await trx
+      .selectFrom("follow_ups")
+      .select("id")
+      .where("patient_id", "=", existing.patient_id)
+      .where("status", "!=", "COMPLETE")
+      .where("id", "!=", existing.id)
+      .executeTakeFirst();
+
+    if (!otherOpen) {
+      const registrant = await trx
+        .selectFrom("users")
+        .select(["id", "role"])
+        .where("id", "=", patientRegisteredBy)
+        .executeTakeFirst();
+
+      const next = nextFieldFollowUpValues({
+        patientId: existing.patient_id,
+        registrantUserId: registrant?.id ?? actorUserId,
+        registrantRole: registrant?.role ?? null,
+        assignedByUserId: actorUserId,
+        completedAt,
+      });
+
+      await trx.insertInto("follow_ups").values(next).execute();
+      await trx
+        .updateTable("patients")
+        .set({
+          follow_up_track: next.track,
+          follow_up_scheduled_date: next.scheduled_date,
+          follow_up_status: "PENDING",
+          updated_at: now,
+        })
+        .where("id", "=", existing.patient_id)
+        .execute();
+
+      return updated;
+    }
+  }
+
+  await trx
+    .updateTable("patients")
+    .set({
+      follow_up_track: existing.track,
+      follow_up_scheduled_date: existing.scheduled_date,
+      follow_up_status: data.status,
+      updated_at: now,
+    })
+    .where("id", "=", existing.patient_id)
+    .execute();
+
+  return updated;
+}

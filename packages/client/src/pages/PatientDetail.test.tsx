@@ -194,4 +194,36 @@ describe("PatientDetailPage", () => {
     expect(screen.getByText("150/95 mmHg")).toBeInTheDocument();
     expect(screen.getByText("168 mg/dL")).toBeInTheDocument();
   });
+
+  it("saves edits straight to the API for block and district oversight roles", async () => {
+    vi.mocked(api.auth.me).mockResolvedValue({
+      id: "44444444-4444-4444-8444-444444444444",
+      employeeId: "BHM001",
+      name: "BHM Raniganj",
+      phone: "9000000002",
+      role: "BHM",
+      facilityId: "22222222-2222-4222-8222-222222222222",
+      language: "hi",
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    render(<PatientDetailPage />, { wrapper: createWrapper() });
+
+    await screen.findByText("Previous C-section");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    fireEvent.change(screen.getByDisplayValue("Rekha Devi"), {
+      target: { value: "Rekha Updated" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await vi.waitFor(() => {
+      expect(api.patients.update).toHaveBeenCalledWith(
+        patient.id,
+        expect.objectContaining({ name: "Rekha Updated" })
+      );
+    });
+  });
 });
