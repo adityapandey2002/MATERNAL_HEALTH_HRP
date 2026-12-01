@@ -1,7 +1,13 @@
 import { UserRole } from "@hrp/shared";
 import { describe, expect, it } from "vitest";
 import { isFacilityRoleCompatible } from "../authz/scope.js";
-import { PILOT_ACCOUNTS, PILOT_FACILITIES, databaseHost } from "./seed-raniganj.js";
+import {
+  PILOT_ACCOUNTS,
+  PILOT_FACILITIES,
+  PILOT_VILLAGES,
+  databaseHost,
+  villageCode,
+} from "./seed-raniganj.js";
 
 const SUPERVISORY_IDS = [
   "BHM_RANIGANJ_01",
@@ -21,6 +27,49 @@ describe("the seeded facility list", () => {
     expect(PILOT_FACILITIES).toHaveLength(8);
     expect(new Set(PILOT_FACILITIES.map((facility) => facility.code)).size).toBe(8);
     expect(PILOT_FACILITIES.map((facility) => facility.code)).toContain("PACHIRA_KAJRA");
+  });
+});
+
+describe("the seeded village list", () => {
+  it("covers every HSC with the wards the spreadsheet lists", () => {
+    const perHsc = new Map<string, number>();
+    for (const village of PILOT_VILLAGES) {
+      perHsc.set(village.hscCode, (perHsc.get(village.hscCode) ?? 0) + 1);
+    }
+
+    expect(Object.fromEntries(perHsc)).toEqual({
+      GHARBANDHA: 7,
+      MOHNI: 8,
+      MOHNI_HARPUR: 5,
+      KUMHRA_NANDANPUR: 2,
+      KAMALPUR_HANSHA: 8,
+      PACHIRA_KAJRA: 6,
+      DUMARIYA_HASANPUR: 8,
+      JAGTA_KHARSAHI: 3,
+    });
+    expect(PILOT_VILLAGES).toHaveLength(47);
+  });
+
+  it("hangs every village off a real HSC", () => {
+    const hscCodes = new Set(PILOT_FACILITIES.map((facility) => facility.code));
+
+    for (const village of PILOT_VILLAGES) {
+      expect(hscCodes, `${village.name} points at a seeded HSC`).toContain(village.hscCode);
+    }
+  });
+
+  it("has unique names and unique facility codes", () => {
+    const names = PILOT_VILLAGES.map((village) => village.name);
+    const codes = PILOT_VILLAGES.map((village) => villageCode(village.name));
+
+    expect(new Set(names).size).toBe(names.length);
+    expect(new Set(codes).size).toBe(codes.length);
+    expect(codes).not.toContain("GHARBANDHA");
+  });
+
+  it("normalises a display name into a facility code", () => {
+    expect(villageCode("Gharbandha Ward No 03")).toBe("GHARBANDHA_WARD_NO_03");
+    expect(villageCode("  Nandanpur ")).toBe("NANDANPUR");
   });
 });
 

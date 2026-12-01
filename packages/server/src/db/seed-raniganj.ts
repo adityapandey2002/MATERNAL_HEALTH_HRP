@@ -7,8 +7,9 @@ import type { DbUserRole } from "./types.js";
 
 // Araria pilot dataset, generated from ANM_RANIGANJ.xlsx (Raniganj block).
 //
-// 8 HSC/HWC facilities, 9 ANMs (two share PACHIRA (KAJRA)), one CHO per
-// facility, and the four block/district supervisory accounts.
+// 8 HSC/HWC facilities, 47 villages/wards under them, 9 ANMs (two share
+// PACHIRA (KAJRA)), one CHO per facility, and the four block/district
+// supervisory accounts.
 //
 // This seed replaces whatever is in the target database. It is guarded by
 // `assertSeedAllowed`, so a production run needs ALLOW_PRODUCTION_SEED=true.
@@ -23,6 +24,13 @@ interface PilotFacility {
   name: string;
 }
 
+export interface PilotVillage {
+  /** HSC code from PILOT_FACILITIES that this village/ward reports to. */
+  hscCode: string;
+  /** Display name shown in the ANM's village picker. */
+  name: string;
+}
+
 export const PILOT_FACILITIES: readonly PilotFacility[] = [
   { code: "GHARBANDHA", name: "Gharbandha" },
   { code: "MOHNI", name: "Mohni" },
@@ -33,6 +41,93 @@ export const PILOT_FACILITIES: readonly PilotFacility[] = [
   { code: "DUMARIYA_HASANPUR", name: "Dumariya (Hasanpur)" },
   { code: "JAGTA_KHARSAHI", name: "Jagta (Kharsahi)" },
 ] as const;
+
+/**
+ * Villages and wards from the "गाँव/वार्ड का नाम" column of ANM_RANIGANJ.xlsx.
+ *
+ * The ANM picks one of these when she registers a mother, so each row becomes a
+ * `VILLAGE` facility under its HSC. The sheet writes the same ward several ways
+ * ("W NO 4", "WARD 02", "WARD NO05", "KAJRA WARD NO 10  11"); the names below
+ * are the de-duplicated, title-cased forms an ANM reads on her register, and
+ * the sheet's session sites confirm the ward numbers.
+ */
+export const PILOT_VILLAGES: readonly PilotVillage[] = [
+  // GHARBANDHA — 7 wards
+  { hscCode: "GHARBANDHA", name: "Gharbandha Ward No 03" },
+  { hscCode: "GHARBANDHA", name: "Gharbandha Ward No 04" },
+  { hscCode: "GHARBANDHA", name: "Gharbandha Ward No 05" },
+  { hscCode: "GHARBANDHA", name: "Gharbandha Ward No 06" },
+  { hscCode: "GHARBANDHA", name: "Gharbandha Ward No 08" },
+  { hscCode: "GHARBANDHA", name: "Gharbandha Ward No 11" },
+  { hscCode: "GHARBANDHA", name: "Gharbandha Ward No 13" },
+
+  // MOHNI — 8 wards, spread over four revenue villages
+  { hscCode: "MOHNI", name: "Mohni Ward No 06" },
+  { hscCode: "MOHNI", name: "Mohni Ward No 07" },
+  { hscCode: "MOHNI", name: "Mohni Ward No 08" },
+  { hscCode: "MOHNI", name: "Mohni Ward No 12" },
+  { hscCode: "MOHNI", name: "Mohni Ward No 14" },
+  { hscCode: "MOHNI", name: "Rebhra Ward No 09" },
+  { hscCode: "MOHNI", name: "Karela Ward No 12" },
+  { hscCode: "MOHNI", name: "Durgapur Ward No 12" },
+
+  // MOHNI (HARPUR) — 5 wards
+  { hscCode: "MOHNI_HARPUR", name: "Harpur Ward No 01" },
+  { hscCode: "MOHNI_HARPUR", name: "Harpur Ward No 02" },
+  { hscCode: "MOHNI_HARPUR", name: "Harpur Ward No 04" },
+  { hscCode: "MOHNI_HARPUR", name: "Harpur Ward No 05" },
+  { hscCode: "MOHNI_HARPUR", name: "Harpur Ward No 13" },
+
+  // KUMHRA (NANDANPUR) — two revenue villages, no ward numbers in the sheet
+  { hscCode: "KUMHRA_NANDANPUR", name: "Nandanpur" },
+  { hscCode: "KUMHRA_NANDANPUR", name: "Khairuganj" },
+
+  // KAMALPUR (HANSHA) — 8 wards
+  { hscCode: "KAMALPUR_HANSHA", name: "Hansa Ward No 05" },
+  { hscCode: "KAMALPUR_HANSHA", name: "Hansa Ward No 06" },
+  { hscCode: "KAMALPUR_HANSHA", name: "Hansa Ward No 07" },
+  { hscCode: "KAMALPUR_HANSHA", name: "Hansa Ward No 09" },
+  { hscCode: "KAMALPUR_HANSHA", name: "Hansa Ward No 10" },
+  { hscCode: "KAMALPUR_HANSHA", name: "Hansa Ward No 11" },
+  { hscCode: "KAMALPUR_HANSHA", name: "Hansa Ward No 12" },
+  { hscCode: "KAMALPUR_HANSHA", name: "Hansa Ward No 13" },
+
+  // PACHIRA (KAJRA) — three revenue villages; the sheet's "10  11" session
+  // covers wards 10 and 11, which are separate wards for registration.
+  { hscCode: "PACHIRA_KAJRA", name: "Kajra Ward No 09" },
+  { hscCode: "PACHIRA_KAJRA", name: "Kajra Ward No 10" },
+  { hscCode: "PACHIRA_KAJRA", name: "Kajra Ward No 11" },
+  { hscCode: "PACHIRA_KAJRA", name: "Pachira Ward No 07" },
+  { hscCode: "PACHIRA_KAJRA", name: "Raghopur Ward No 03" },
+  { hscCode: "PACHIRA_KAJRA", name: "Bishanpur" },
+
+  // DUMARIYA (HASANPUR) — 8 wards
+  { hscCode: "DUMARIYA_HASANPUR", name: "Hasanpur Ward No 01" },
+  { hscCode: "DUMARIYA_HASANPUR", name: "Hasanpur Ward No 03" },
+  { hscCode: "DUMARIYA_HASANPUR", name: "Hasanpur Ward No 04" },
+  { hscCode: "DUMARIYA_HASANPUR", name: "Hasanpur Ward No 05" },
+  { hscCode: "DUMARIYA_HASANPUR", name: "Hasanpur Ward No 06" },
+  { hscCode: "DUMARIYA_HASANPUR", name: "Hasanpur Ward No 07" },
+  { hscCode: "DUMARIYA_HASANPUR", name: "Hasanpur Ward No 08" },
+  { hscCode: "DUMARIYA_HASANPUR", name: "Hasanpur Ward No 12" },
+
+  // JAGTA (KHARSAHI) — two revenue villages
+  { hscCode: "JAGTA_KHARSAHI", name: "Kharsahi Ward No 09" },
+  { hscCode: "JAGTA_KHARSAHI", name: "Kharsahi Ward No 13" },
+  { hscCode: "JAGTA_KHARSAHI", name: "Mojha Ward No 14" },
+] as const;
+
+/**
+ * `facilities.code` for a village row: uppercase, underscores, no punctuation.
+ * The display names are unique across the block, so the codes are too.
+ */
+export function villageCode(name: string): string {
+  return name
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
 
 export interface PilotAccount {
   employeeId: string;
@@ -234,7 +329,7 @@ export async function seedRaniganj() {
   const insertFacility = async (
     code: string,
     name: string,
-    level: "STATE" | "DISTRICT" | "BLOCK" | "HSC",
+    level: "STATE" | "DISTRICT" | "BLOCK" | "HSC" | "VILLAGE",
     parentCode: string | null,
     district: string,
     block: string
@@ -272,6 +367,19 @@ export async function seedRaniganj() {
     await insertFacility(facility.code, facility.name, "HSC", "ARR_RANIGANJ", "Araria", "Raniganj");
   }
 
+  // Villages hang off their HSC, so an ANM's own scope already contains the
+  // picker list she registers mothers against (AddPatient's village field).
+  for (const village of PILOT_VILLAGES) {
+    await insertFacility(
+      villageCode(village.name),
+      village.name,
+      "VILLAGE",
+      village.hscCode,
+      "Araria",
+      "Raniganj"
+    );
+  }
+
   const userValues = PILOT_ACCOUNTS.map((account) => {
     const facilityId = facilityIds.get(account.facilityCode);
     if (!facilityId) {
@@ -296,7 +404,7 @@ export async function seedRaniganj() {
   const choCount = PILOT_ACCOUNTS.filter((account) => account.role === "CHO").length;
 
   console.log(
-    `Seeded ${anmCount} ANMs, ${choCount} CHOs, ${PILOT_ACCOUNTS.length - anmCount - choCount} supervisory accounts, and ${PILOT_FACILITIES.length} HSCs.`
+    `Seeded ${anmCount} ANMs, ${choCount} CHOs, ${PILOT_ACCOUNTS.length - anmCount - choCount} supervisory accounts, ${PILOT_FACILITIES.length} HSCs and ${PILOT_VILLAGES.length} villages/wards.`
   );
   console.log(`Default password for all accounts: ${DEFAULT_PASSWORD}`);
   console.log("ANM and CHO employee IDs: AR_<HSC>_01 (ANM) and AR_<HSC>_CHO_01 (CHO)");

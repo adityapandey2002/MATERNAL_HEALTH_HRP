@@ -20,12 +20,19 @@ offline behaviour for two ANMs who share one HSC.
 |---|---|---|
 | GHARBANDHA | PUJA KUMARI | 7 |
 | MOHNI | REKHA KUMARI | 8 |
-| MOHNI (HARPUR) | SHARMILA KUMARI | 7 |
+| MOHNI (HARPUR) | SHARMILA KUMARI | 5 |
 | KUMHRA (NANDANPUR) | MONIKA KUMARI | 2 |
 | KAMALPUR (HANSHA) | RANI KUMARI | 8 |
-| PACHIRA (KAJRA) | SIMA KUMARI, ANSHU BHARTI | 8 (both ANMs cover the same set) |
+| PACHIRA (KAJRA) | SIMA KUMARI, ANSHU BHARTI | 6 (both ANMs cover the same set) |
 | DUMARIYA (HASANPUR) | MANISHA KUMARI | 8 |
 | JAGTA (KHARSAHI) | SANGITA KUMARI | 3 |
+
+Counts are de-duplicated: the sheet spells the same ward several ways (`Harpur
+WARD 02` / `HARPUR WARD NO 02`, `KAJRA WARD NO10` / `KAJRA WARD NO 09`) and
+`KAJRA WARD NO 10 11` is one session covering wards 10 and 11.
+`PILOT_VILLAGES` in `packages/server/src/db/seed-raniganj.ts` is the canonical
+47-row list; each row becomes a `VILLAGE` facility under its HSC, which is what
+fills the intake form's "Village / HWC" picker.
 
 Block: `ARR_RANIGANJ` · District: `ARARIA` · State: `BIHAR`.
 

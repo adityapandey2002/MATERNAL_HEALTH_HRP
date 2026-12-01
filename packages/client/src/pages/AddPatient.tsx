@@ -1018,19 +1018,27 @@ export default function AddPatientPage() {
     retry: false,
   });
 
+  const cachedSession = getCachedSession();
+  const ownFacilityId = cachedSession?.user.facilityId;
+
   const villageOptions = useMemo(() => {
     const list = Array.isArray(facilities) ? facilities : [];
-    return list
-      .filter((facility) => VILLAGE_LEVELS.has(facility.level))
+    // A seeded HSC carries its villages/wards as child facilities, so show the
+    // ANM her own village list instead of the HSC she is already signed in to.
+    const ownVillages = list.filter(
+      (facility) => facility.level === "VILLAGE" && facility.parentId === ownFacilityId
+    );
+    const pool =
+      ownVillages.length > 0
+        ? ownVillages
+        : list.filter((facility) => VILLAGE_LEVELS.has(facility.level));
+    return pool
       .map((facility) => ({ value: facility.id, label: facility.name }))
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [facilities]);
+  }, [facilities, ownFacilityId]);
 
-  const cachedSession = getCachedSession();
   const facilityList = Array.isArray(facilities) ? facilities : [];
-  const activeFacilityName = facilityList.find(
-    (f) => f.id === cachedSession?.user.facilityId
-  )?.name;
+  const activeFacilityName = facilityList.find((f) => f.id === ownFacilityId)?.name;
 
   const isAnemiaSelected = form.complications.includes("ANEMIA");
   const isPihSelected = form.complications.includes("PIH");

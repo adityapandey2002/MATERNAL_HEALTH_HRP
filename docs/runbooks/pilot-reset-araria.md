@@ -70,16 +70,41 @@ The seed prints the target host (never credentials) before deleting, followed by
 
 ```text
 Seeding the Araria pilot dataset into <target-db-host>
-Seeded 9 ANMs, 8 CHOs, 4 supervisory accounts, and 8 HSCs.
+Seeded 9 ANMs, 8 CHOs, 4 supervisory accounts, 8 HSCs and 47 villages/wards.
 Default password for all accounts: Araria@2026
 ANM and CHO employee IDs: AR_<HSC>_01 (ANM) and AR_<HSC>_CHO_01 (CHO)
 ```
 
+### Adding villages/wards to a database that is already in use
+
+The seed above resets every table, so it cannot run once the pilot holds real
+patients. `db:seed:villages` writes only the 47 `VILLAGE` facilities from
+`ANM_RANIGANJ.xlsx` and leaves every other row alone. It is safe to re-run: a
+second run inserts nothing.
+
+```powershell
+$env:DATABASE_URL = "<pilot-postgres-connection-string>"
+npm run db:seed:villages --workspace=packages/server
+```
+
+```text
+Villages/wards: inserted 47, already present 0.
+```
+
+It refuses to guess: if an HSC from the spreadsheet is missing it stops with
+`No HSC <code> in this database. Run db:seed:raniganj first.`
+
 ---
 
-## 3. Account sheet (21 accounts, 11 facilities)
+## 3. Account sheet (21 accounts, 58 facilities)
 
-Facility hierarchy created: `BIHAR` (`STATE`) → `ARARIA` (`DISTRICT`) → `ARR_RANIGANJ` (`BLOCK`) → 8 × `HSC`.
+Facility hierarchy created: `BIHAR` (`STATE`) → `ARARIA` (`DISTRICT`) → `ARR_RANIGANJ` (`BLOCK`) → 8 × `HSC` → 47 × `VILLAGE`.
+
+Each HSC carries the villages/wards the spreadsheet lists under it, so the ANM's
+"Village / HWC" picker on the intake form offers her own list instead of the HSC
+row she is already signed in to. The counts per HSC: Gharbandha 7, Mohni 8,
+Mohni (Harpur) 5, Kumhra (Nandanpur) 2, Kamalpur (Hansha) 8, Pachira (Kajra) 6,
+Dumariya (Hasanpur) 8, Jagta (Kharsahi) 3.
 
 **Shared initial bootstrap password:** `Araria@2026`  
 **Mandatory hand-over step:** Rotate this bootstrap credential for each supervisory and field account after distribution; never commit a real `DATABASE_URL` or live credentials to git or environment files.
@@ -130,6 +155,7 @@ Run these checks against the deployed pilot URL after reset (allow up to 60s if 
 
 1. **Facility & role visibility**
    - [ ] Sign in as `AR_GHARBANDHA_01`: register starts empty (`0` patients); patients created at `MOHNI` are never visible.
+   - [ ] On the intake form, the "Village / HWC" picker lists only that HSC's wards (Gharbandha: 7). `BHM_RANIGANJ_01` and `DHS_ARARIA_01` see all 47 villages/wards across the 8 HSCs.
    - [ ] Sign in as `AR_PACHIRA_KAJRA_01` and register one PIH patient (`152/96 mmHg`) and one GDM patient (`168 mg/dL`); sign out and sign in as `AR_PACHIRA_KAJRA_02` and verify **both** women appear in the shared `PACHIRA_KAJRA` register and follow-up line list, with BP and blood sugar visible on patient detail.
    - [ ] Sign in as `HELPDESK_RANIGANJ_01` and `BHM_RANIGANJ_01`: verify patients from all 8 Raniganj HSCs appear in the block dashboard.
    - [ ] Sign in as `HELPDESK_ARARIA_01` and `DHS_ARARIA_01`: verify district-wide visibility across Araria block/HSCs.

@@ -1,4 +1,4 @@
-import type { Patient } from "@hrp/shared";
+import type { Facility, Patient } from "@hrp/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -49,6 +49,20 @@ const patient: Patient = {
   createdAt: new Date(),
   updatedAt: new Date(),
 };
+
+const facility = (
+  overrides: Partial<Facility> & Pick<Facility, "id" | "name" | "level">
+): Facility => ({
+  code: overrides.id.toUpperCase(),
+  state: "Bihar",
+  district: "Araria",
+  block: "Raniganj",
+  parentId: null,
+  path: overrides.id,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  ...overrides,
+});
 
 const createWrapper = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -122,6 +136,59 @@ describe("AddPatientPage", () => {
     expect(screen.getByText("Enter her age in completed years")).toBeInTheDocument();
     expect(screen.getByText("Select at least one HRP complication")).toBeInTheDocument();
     expect(api.hrp.patients.create).not.toHaveBeenCalled();
+  });
+
+  it("lists the ANM's own village wards instead of the HSC row", async () => {
+    localStorage.getItem = vi.fn((key: string) => {
+      if (key !== "hrp-cached-session") return null;
+      return JSON.stringify({
+        user: {
+          id: "111",
+          name: "Radha",
+          employeeId: "ANM001",
+          phone: "9988776655",
+          role: "ANM",
+          facilityId: "fac-1",
+          language: "en",
+          isActive: true,
+        },
+        cachedAt: Date.now(),
+      });
+    });
+
+    vi.mocked(api.facilities.list).mockResolvedValue([
+      facility({ id: "fac-1", code: "GHARBANDHA", name: "Gharbandha", level: "HSC" }),
+      facility({
+        id: "vil-04",
+        code: "GHARBANDHA_WARD_NO_04",
+        name: "Gharbandha Ward No 04",
+        level: "VILLAGE",
+        parentId: "fac-1",
+      }),
+      facility({
+        id: "vil-13",
+        code: "GHARBANDHA_WARD_NO_13",
+        name: "Gharbandha Ward No 13",
+        level: "VILLAGE",
+        parentId: "fac-1",
+      }),
+      facility({
+        id: "vil-mohni",
+        code: "MOHNI_WARD_NO_06",
+        name: "Mohni Ward No 06",
+        level: "VILLAGE",
+        parentId: "fac-other",
+      }),
+    ]);
+
+    render(<AddPatientPage />, { wrapper: createWrapper() });
+
+    expect(
+      await screen.findByRole("option", { name: "Gharbandha Ward No 04" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Gharbandha Ward No 13" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Gharbandha$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Mohni Ward No 06" })).not.toBeInTheDocument();
   });
 
   it("saves the registration and navigates to follow-ups", async () => {
